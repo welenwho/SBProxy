@@ -27,12 +27,12 @@ try {
 }
 assert.equal((client.match(/form.ListValue, 'routing_mode'/g) || []).length, 1);
 assert.equal(fields[0].name, 'routing_mode');
-assert.equal(fields[0].label, 'Proxy mode');
+assert.equal(String(fields[0].label), 'Proxy mode');
 assert.deepEqual(fields[0].values.map(v => v[0]), ['disabled', 'bypass_mainland_china', 'custom', 'global']);
 assert.equal(fields[0].default, 'disabled');
 assert.equal(fields[0].dependencies.length, 0);
 assert.deepEqual(fields.slice(0, 3).map(f => f.name), ['routing_mode', 'routing_port', 'routing_port_extra']);
-assert.equal(fields.find(f => f.name === 'routing_port').label, 'Proxy ports');
+assert.equal(String(fields.find(f => f.name === 'routing_port').label), 'Proxy ports');
 function visible(field, state) {
   return !field.dependencies.length || field.dependencies.some(d => Object.entries(d).every(([k, v]) => state[k] === v));
 }
@@ -58,6 +58,25 @@ for (const mode of ['disabled', 'bypass_mainland_china', 'custom', 'global']) {
   }
   if (mode === 'custom') assert(!shown.some(f => f.name.startsWith('main_urltest_')));
 }
+const portHelpers = client.slice(client.indexOf('function normalizeExtraPorts('), client.indexOf('const callIngressStatus'));
+const extraWrites = [];
+const checkExtra = Function('stubValidator', '_', 'uci', portHelpers + `
+  return { validate: validateExtraPorts, normalize: normalizeExtraPorts };
+`)(
+  { apply: (type, value) => type === 'port' ? /^\d+$/.test(value) : /^\d+-\d+$/.test(value) },
+  (text) => ({
+    toString() { return text; },
+    format(...args) {
+      let i = 0;
+      return String(text).replace(/%s/g, () => String(args[i++]));
+    },
+  }),
+  { set: (...args) => extraWrites.push(args) }
+);
+assert.equal(checkExtra.validate('6002, 7000-7010'), true);
+assert.notEqual(checkExtra.validate('6002, abc'), true);
+assert.notEqual(checkExtra.validate('6002, 6002'), true);
+assert.deepEqual(checkExtra.normalize(' 6002, 7000-7010 6002 '), ['6002', '7000-7010']);
 assert(fields.find(f => f.name === 'main_node').values.some(v => v[0] === 'nil'));
 assert.match(client, /current\?\.proxy_enabled === false/);
 const tabs = [...client.matchAll(/\bs\.tab\('([^']+)'/g)].map(m => m[1]);

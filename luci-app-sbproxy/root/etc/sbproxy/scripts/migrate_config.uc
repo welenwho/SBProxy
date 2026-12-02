@@ -66,7 +66,12 @@ function mergeListOption(section, sourceOption, targetOption) {
 }
 
 function splitPortList(value) {
-	return filter(map(split(value || '', ','), (port) => trim(port)), (port) => port);
+	let ports = [];
+	for (let item in normalizeList(value))
+		for (let port in split(item || '', ','))
+			if (trim(port))
+				push(ports, trim(port));
+	return ports;
 }
 
 function migrateCommonPortExtras(commonPort, basePort) {
@@ -80,8 +85,8 @@ function migrateCommonPortExtras(commonPort, basePort) {
 	if (!length(extras))
 		return false;
 
-	const configured = normalizeList(uci.get(uciconfig, 'config', 'routing_port_extra'));
-	uci.set(uciconfig, 'config', 'routing_port_extra', uniq([...configured, ...extras]));
+	const configured = splitPortList(uci.get(uciconfig, 'config', 'routing_port_extra'));
+	uci.set(uciconfig, 'config', 'routing_port_extra', join(',', uniq([...configured, ...extras])));
 	uci.set(uciconfig, 'infra', 'common_port', updatedCommonPort);
 	return true;
 }
@@ -284,7 +289,14 @@ setDefault('config', 'dns_optimistic_timeout', '259200');
 setDefault('config', 'dns_cache_capacity', '1024');
 setDefault('config', 'dns_timeout', '10');
 setDefault('config', 'log_level', 'warn');
-setDefault('routing', 'tcpip_stack', 'mixed');
+/* 旧版额外端口是逐项 list。收成一行逗号分隔，界面不再一项占一行。 */
+const extraPorts = uci.get(uciconfig, 'config', 'routing_port_extra');
+if (type(extraPorts) === 'array')
+	uci.set(uciconfig, 'config', 'routing_port_extra', join(',', splitPortList(extraPorts)));
+
+/* sing-box 1.15 起 stack 弃用，省略即使用 sing-tun 自己的协议栈。清掉旧的 mixed/gvisor/system。 */
+uci.delete(uciconfig, 'routing', 'tcpip_stack');
+uci.delete(uciconfig, 'config', 'tcpip_stack');
 if (isEmpty(uci.get(uciconfig, 'routing', 'udp_timeout')))
 	uci.set(uciconfig, 'routing', 'udp_timeout', '300');
 setDefault('routing', 'bypass_cn_traffic', '0');

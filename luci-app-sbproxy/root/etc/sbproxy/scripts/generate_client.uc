@@ -173,9 +173,6 @@ const tun_name = uci.get(uciconfig, uciinfra, 'tun_name') || 'singtun0';
 const tun_addr4 = uci.get(uciconfig, uciinfra, 'tun_addr4') || '172.19.0.1/30';
 const tun_addr6 = uci.get(uciconfig, uciinfra, 'tun_addr6') || 'fdfe:dcba:9876::1/126';
 const tun_mtu = uci.get(uciconfig, uciinfra, 'tun_mtu') || '9000';
-const tcpip_stack = (routing_mode === 'custom' ?
-	uci.get(uciconfig, uciroutingsetting, 'tcpip_stack') : uci.get(uciconfig, ucimain, 'tcpip_stack')) ||
-	uci.get(uciconfig, uciroutingsetting, 'tcpip_stack') || 'mixed';
 const udp_timeout = uci.get(uciconfig, routing_mode === 'custom' ? uciroutingsetting : uciinfra, 'udp_timeout');
 
 const log_level = uci.get(uciconfig, ucimain, 'log_level') || 'warn';
@@ -1049,8 +1046,8 @@ if (proxy_client_enabled) {
 		route_exclude_address: length(route_exclude_address) ? route_exclude_address : null,
 		route_exclude_address_set: fast_bypass_mainland ? ['geoip-cn'] : null,
 		include_interface: length(listen_interfaces) ? listen_interfaces : null,
-		udp_timeout: strToTime(udp_timeout),
-		stack: tcpip_stack
+		udp_timeout: strToTime(udp_timeout)
+		/* Omit stack: 1.14 defaults to system; 1.15 uses sing-tun's own stack. */
 	});
 }
 /* Inbound end */

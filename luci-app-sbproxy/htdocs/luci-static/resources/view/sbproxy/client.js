@@ -59,6 +59,33 @@ function diversionOverlap(groups) {
 }
 /* Diversion helpers end */
 
+function normalizeExtraPorts(value) {
+	const ports = [];
+	for (const item of String(value || '').split(/[,\s]+/)) {
+		if (item && !ports.includes(item))
+			ports.push(item);
+	}
+	return ports;
+}
+
+function validateExtraPorts(value) {
+	if (!value)
+		return true;
+
+	const ports = [];
+	for (const item of String(value).split(/[,\s]+/)) {
+		if (!item)
+			continue;
+		if (!stubValidator.apply('port', item) && !stubValidator.apply('portrange', item))
+			return _('Expecting: %s').format(_('valid port value'));
+		if (ports.includes(item))
+			return _('Port %s already exists!').format(item);
+		ports.push(item);
+	}
+
+	return true;
+}
+
 const callIngressStatus = rpc.declare({ object: 'luci.sbproxy', method: 'ingress_status', expect: { '': {} } });
 
 function ingressStatusContent(status) {
@@ -282,15 +309,18 @@ return view.extend({
 			return true;
 		}
 
-		o = s.taboption('routing', form.DynamicList, 'routing_port_extra', _('Additional ports'),
-			_('Built-in common ports: %s. Add only ports or ranges that are not already listed.').format(
+		o = s.taboption('routing', form.Value, 'routing_port_extra', _('Additional ports'),
+			_('Built-in common ports: %s. Enter extra ports or ranges on one line, separated by commas or spaces.').format(
 				'<code>%h</code>'.format(common_routing_ports.replace(/,/g, ', '))));
 		proxyModeDepends(o, { routing_port: 'common' });
 		o.retain = true;
 		o.rmempty = true;
+		o.placeholder = '6002, 7000-7010';
 		o.validate = function(section_id, value) {
-			return !value || stubValidator.apply('port', value) || stubValidator.apply('portrange', value)
-				? true : _('Expecting: %s').format(_('valid port value'));
+			return validateExtraPorts(value);
+		}
+		o.write = function(section_id, value) {
+			return uci.set('sbproxy', section_id, 'routing_port_extra', normalizeExtraPorts(value).join(','));
 		}
 
 		o = s.taboption('routing', form.ListValue, 'main_node', _('Main node'),
@@ -461,27 +491,6 @@ return view.extend({
 		o.default = o.disabled;
 		o.retain = true;
 		o.rmempty = false;
-
-		o = s.taboption('routing', form.ListValue, 'tcpip_stack', _('TCP/IP stack'),
-			_('TCP/IP stack.'));
-		proxyModeDepends(o);
-		if (features.with_gvisor) {
-			o.value('mixed', 'Mixed');
-			o.value('gvisor', 'gVisor');
-		}
-		o.value('system', 'System');
-		o.default = 'mixed';
-		o.rmempty = false;
-		o.retain = true;
-		o.onchange = function(ev, section_id, value) {
-			let desc = ev.target.nextElementSibling;
-			if (value === 'mixed')
-				desc.innerHTML = _('Mixed <code>System</code> TCP stack and <code>gVisor</code> UDP stack.')
-			else if (value === 'gvisor')
-				desc.innerHTML = _('Based on Google/gVisor.');
-			else if (value === 'system')
-				desc.innerHTML = _('Less compatibility and sometimes better performance.');
-		}
 
 		o = s.taboption('routing', form.Flag, 'ipv6_support', _('IPv6 support'));
 		proxyModeDepends(o);
