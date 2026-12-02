@@ -17,9 +17,9 @@ assert(start > 0 && end > start);
 const oldFormat = String.prototype.format;
 String.prototype.format = function(...args) { let i = 0; return this.replace(/%[sh]/g, () => String(args[i++])); };
 try {
-  Function('s', 'form', 'sb', '_', 'features', 'proxy_nodes', 'subscription_sources', 'common_routing_ports',
+  Function('s', 'form', 'sb', '_', 'features', 'proxy_nodes', 'subscription_sources',
     helper + '\nlet o;\n' + client.slice(start, end))(
-    s, {}, {}, s => s, { with_gvisor: true }, { node1: 'Test node' }, [], '80,443'
+    s, {}, {}, s => s, { with_gvisor: true }, { node1: 'Test node' }, []
   );
 } finally {
   if (oldFormat) String.prototype.format = oldFormat;

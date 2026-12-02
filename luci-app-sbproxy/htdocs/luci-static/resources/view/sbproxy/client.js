@@ -193,8 +193,7 @@ return view.extend({
 		let m, s, o, ss, so;
 
 		let features = data[1],
-		    hosts = data[2]?.hosts,
-		    common_routing_ports = uci.get('sbproxy', 'infra', 'common_port') || '';
+		    hosts = data[2]?.hosts;
 
 		/* Cache all configured proxy nodes, they will be called multiple times */
 		let proxy_nodes = {};
@@ -310,8 +309,7 @@ return view.extend({
 		}
 
 		o = s.taboption('routing', form.Value, 'routing_port_extra', _('Additional ports'),
-			_('Built-in common ports: %s. Enter extra ports or ranges on one line, separated by commas or spaces.').format(
-				'<code>%h</code>'.format(common_routing_ports.replace(/,/g, ', '))));
+			_('Enter extra ports or ranges on one line, separated by commas or spaces.'));
 		proxyModeDepends(o, { routing_port: 'common' });
 		o.retain = true;
 		o.rmempty = true;

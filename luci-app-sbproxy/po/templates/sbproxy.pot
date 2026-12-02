@@ -458,10 +458,8 @@ msgstr ""
 msgid "Bridge matches: %s; bypassed packets: %s; DNS redirections: %s"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:286
-msgid ""
-"Built-in common ports: %s. Add only ports or ranges that are not already "
-"listed."
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:313
+msgid "Enter extra ports or ranges on one line, separated by commas or spaces."
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:731

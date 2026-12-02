@@ -476,11 +476,9 @@ msgstr "全部"
 msgid "Bridge matches: %s; bypassed packets: %s; DNS redirections: %s"
 msgstr "桥接入口命中：%s；绕过数据包：%s；DNS 重定向：%s"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:286
-msgid ""
-"Built-in common ports: %s. Add only ports or ranges that are not already "
-"listed."
-msgstr "内置常用端口：%s。只需添加列表中尚未包含的端口或端口范围。"
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:313
+msgid "Enter extra ports or ranges on one line, separated by commas or spaces."
+msgstr "在一行中输入额外端口或端口范围，用逗号或空格分隔。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:731
 msgid "Bypass CN traffic"
