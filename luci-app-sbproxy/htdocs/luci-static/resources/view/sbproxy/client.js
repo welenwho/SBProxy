@@ -193,7 +193,8 @@ return view.extend({
 		let m, s, o, ss, so;
 
 		let features = data[1],
-		    hosts = data[2]?.hosts;
+		    hosts = data[2]?.hosts,
+		    common_routing_ports = uci.get('sbproxy', 'infra', 'common_port') || '';
 
 		/* Cache all configured proxy nodes, they will be called multiple times */
 		let proxy_nodes = {};
@@ -314,6 +315,8 @@ return view.extend({
 		o.retain = true;
 		o.rmempty = true;
 		o.placeholder = '6002, 7000-7010';
+		o.tooltip = _('Built-in common ports: %s').format(
+			common_routing_ports.replace(/,/g, ', '));
 		o.validate = function(section_id, value) {
 			return validateExtraPorts(value);
 		}

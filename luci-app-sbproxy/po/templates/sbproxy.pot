@@ -458,8 +458,8 @@ msgstr ""
 msgid "Bridge matches: %s; bypassed packets: %s; DNS redirections: %s"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:313
-msgid "Enter extra ports or ranges on one line, separated by commas or spaces."
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:320
+msgid "Built-in common ports: %s"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:731
@@ -1346,6 +1346,10 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1243
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:346
 msgid "Encrypt method"
+msgstr ""
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:312
+msgid "Enter extra ports or ranges on one line, separated by commas or spaces."
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:978
