@@ -322,6 +322,7 @@ setDefault('tailscale', 'exit_node_allow_lan_access', '0');
 setDefault('tailscale', 'disable_snat_subnet_routes', '0');
 setDefault('tailscale', 'relay_server_enabled', '0');
 setDefault('tailscale', 'relay_server_port', '0');
+setDefault('tailscale', 'relay_server_firewall', '1');
 setDefault('tailscale', 'derp_server_enabled', '0');
 setDefault('tailscale', 'derp_listen', '::');
 setDefault('tailscale', 'derp_port', '8443');

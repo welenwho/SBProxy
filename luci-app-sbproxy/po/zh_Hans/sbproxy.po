@@ -44,11 +44,19 @@ msgstr "移除了 %s 个节点"
 msgid "/etc/sbproxy/certs/..., /etc/acme/..., /etc/ssl/..."
 msgstr "/etc/sbproxy/certs/...，/etc/acme/...，/etc/ssl/..."
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:754
+msgid ""
+"0 picks a random port, which cannot be opened in the firewall or forwarded. "
+"Use a fixed port such as 40000 for a reachable relay."
+msgstr ""
+"0 表示随机端口，无法在防火墙中放行，也无法做端口转发。要让中继可以被访问，请"
+"使用固定端口，例如 40000。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:997
 msgid "4 or 6. Not limited if empty."
 msgstr "4 或 6。留空不限制。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:910
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:917
 msgid "64 lowercase hexadecimal characters"
 msgstr "64 个小写十六进制字符"
 
@@ -68,7 +76,7 @@ msgstr ""
 msgid "<strong>Save your configuration before uploading files!</strong>"
 msgstr "<strong>上传文件前请先保存配置！</strong>"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:900
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:907
 msgid "A mesh PSK or PSK file is required when DERP mesh peers are configured."
 msgstr "配置 DERP 网状对等节点时，必须设置网状 PSK 或 PSK 文件。"
 
@@ -76,11 +84,11 @@ msgstr "配置 DERP 网状对等节点时，必须设置网状 PSK 或 PSK 文�
 msgid "A random available port is assigned on first installation."
 msgstr "首次安装时会随机分配一个可用端口。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:972
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:979
 msgid "ACL tags"
 msgstr "ACL 标签"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:823
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:830
 msgid "ACME"
 msgstr "ACME"
 
@@ -108,13 +116,19 @@ msgstr "接受路由"
 msgid "Accept search domain"
 msgstr "接受搜索域"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:784
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:791
 msgid ""
 "Accept the configured DERP TCP port and STUN UDP port from all firewall "
 "zones. Only enable this for an intentionally public server."
 msgstr ""
 "允许所有防火墙区域访问已配置的 DERP TCP 端口和 STUN UDP 端口。仅在明确要对外"
 "提供服务时启用。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:761
+msgid ""
+"Accept the configured peer relay UDP port from all firewall zones. Only "
+"applies to a fixed port."
+msgstr "允许所有防火墙区域访问已配置的对端中继 UDP 端口。仅对固定端口生效。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1849
 msgid "Access Control"
@@ -179,7 +193,7 @@ msgstr "新增规则集"
 msgid "Add a server"
 msgstr "新增服务器"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:804
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:811
 msgid "Additional client verification URLs"
 msgstr "附加客户端验证 URL"
 
@@ -353,11 +367,11 @@ msgstr "确定要允许不安全连接吗？"
 msgid "Are you sure you want to log out of Tailscale on this device?"
 msgstr "确定要在此设备上退出 Tailscale 吗？"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:954
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:961
 msgid "Auth key"
 msgstr "身份验证密钥"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:959
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:966
 msgid "Auth key file"
 msgstr "身份验证密钥文件"
 
@@ -383,7 +397,7 @@ msgstr "认证载荷"
 msgid "Authentication type"
 msgstr "认证类型"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:799
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:806
 msgid "Authorize DERP clients through the embedded Tailscale endpoint."
 msgstr "通过内置 Tailscale 端点验证 DERP 客户端。"
 
@@ -454,7 +468,7 @@ msgstr "BitTorrent"
 msgid "Blacklist mode"
 msgstr "黑名单模式"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:873
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:880
 msgid "Blank page"
 msgstr "空白页面"
 
@@ -501,7 +515,7 @@ msgstr "CUBIC"
 msgid "Cancel"
 msgstr "取消"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:821
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:828
 msgid "Certificate files"
 msgstr "证书文件"
 
@@ -664,7 +678,7 @@ msgstr "保守"
 msgid "Continue"
 msgstr "继续"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:937
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:944
 msgid "Control server"
 msgstr "控制服务器"
 
@@ -698,31 +712,31 @@ msgstr "当前版本：%s"
 msgid "Custom routing"
 msgstr "自定义路由"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:862
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:869
 msgid "DERP ACME alternative HTTP port"
 msgstr "DERP ACME 备用 HTTP 端口"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:866
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:873
 msgid "DERP ACME alternative TLS port"
 msgstr "DERP ACME 备用 TLS 端口"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:847
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:854
 msgid "DERP ACME email"
 msgstr "DERP ACME 邮箱"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:855
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:862
 msgid "DERP ACME provider"
 msgstr "DERP ACME 提供商"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:776
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:783
 msgid "DERP HTTPS port"
 msgstr "DERP HTTPS 端口"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:925
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:932
 msgid "DERP STUN listen address"
 msgstr "DERP STUN 监听地址"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:931
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:938
 msgid "DERP STUN port"
 msgstr "DERP STUN 端口"
 
@@ -730,43 +744,43 @@ msgstr "DERP STUN 端口"
 msgid "DERP Server"
 msgstr "DERP 服务器"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:829
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:836
 msgid "DERP certificate path"
 msgstr "DERP 证书路径"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:819
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:826
 msgid "DERP certificate source"
 msgstr "DERP 证书来源"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:842
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:849
 msgid "DERP domains"
 msgstr "DERP 域名"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:871
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:878
 msgid "DERP home page"
 msgstr "DERP 主页"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:789
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:796
 msgid "DERP identity path"
 msgstr "DERP 身份文件路径"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:770
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:777
 msgid "DERP listen address"
 msgstr "DERP 监听地址"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:904
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:911
 msgid "DERP mesh PSK"
 msgstr "DERP 网状网络 PSK"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:913
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:920
 msgid "DERP mesh PSK file"
 msgstr "DERP 网状网络 PSK 文件"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:889
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:896
 msgid "DERP mesh peers"
 msgstr "DERP 网状对等节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:835
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:842
 msgid "DERP private key path"
 msgstr "DERP 私钥路径"
 
@@ -902,7 +916,7 @@ msgstr "用于解析服务器地址中的域名的默认 DNS 服务器。"
 msgid "Default DNS strategy"
 msgstr "默认 DNS 解析策略"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:872
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:879
 msgid "Default information page"
 msgstr "默认信息页面"
 
@@ -926,7 +940,7 @@ msgstr "默认包封装格式"
 msgid "Default server name"
 msgstr "默认服务器名称"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:777
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:784
 msgid ""
 "Defaults to 8443 to avoid the LuCI HTTPS listener. Publish this exact port "
 "in the Tailnet DERP map, or forward an external port to it."
@@ -1313,11 +1327,11 @@ msgstr "启用 0-RTT 握手"
 msgid "Enable ACME"
 msgstr "启用 ACME"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:920
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:927
 msgid "Enable DERP STUN"
 msgstr "启用 DERP STUN"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:764
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:771
 msgid "Enable DERP server"
 msgstr "启用 DERP 服务器"
 
@@ -1384,11 +1398,11 @@ msgstr "已启用"
 msgid "Encrypt method"
 msgstr "加密方式"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:978
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:985
 msgid "Enter a Tailscale IP address, machine name, or MagicDNS name."
 msgstr "输入 Tailscale IP 地址、设备名称或 MagicDNS 名称。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:993
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1000
 msgid "Enter a peer test target first."
 msgstr "请先输入对端测试目标。"
 
@@ -1396,7 +1410,7 @@ msgstr "请先输入对端测试目标。"
 msgid "Enter extra ports or ranges on one line, separated by commas or spaces."
 msgstr "在一行中输入额外端口或端口范围，用逗号或空格分隔。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:967
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:974
 msgid "Ephemeral node"
 msgstr "临时节点"
 
@@ -1486,21 +1500,21 @@ msgstr "正在使用的出口节点"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:647
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:649
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:745
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:795
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:813
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:815
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:852
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:883
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:885
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:897
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:910
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:802
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:820
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:822
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:859
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:890
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:892
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:904
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:917
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:948
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:950
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:964
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:983
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1007
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1016
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:924
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:955
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:957
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:971
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:990
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1014
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1023
 msgid "Expecting: %s"
 msgstr "请输入：%s"
 
@@ -1986,7 +2000,7 @@ msgid "Interface Control"
 msgstr "接口管控"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:292
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1019
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1026
 msgid "Interface MTU"
 msgstr "接口 MTU"
 
@@ -2092,7 +2106,7 @@ msgstr ""
 msgid "Keep direct access to local LAN subnets while using an exit node."
 msgstr "使用出口节点时保持对本地 LAN 子网的直接访问。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1011
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1018
 msgid ""
 "Keep tailscale0 unless another Tailscale-compatible device name is "
 "explicitly required."
@@ -2150,7 +2164,7 @@ msgstr "延迟"
 msgid "Latest version: %s"
 msgstr "最新版本：%s"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:938
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:945
 msgid ""
 "Leave blank for the official Tailscale control plane, or enter a Headscale "
 "URL."
@@ -2166,7 +2180,7 @@ msgstr ""
 "1。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:658
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:856
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:863
 msgid "Let's Encrypt"
 msgstr "Let's Encrypt"
 
@@ -2774,7 +2788,7 @@ msgstr "仅在确实需要远程访问面板时启用；请先设置 API 密钥�
 msgid "Only process traffic from specific interfaces. Leave empty for all."
 msgstr "只处理来自指定接口的流量。留空表示全部。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:783
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:790
 msgid "Open DERP firewall ports"
 msgstr "开放 DERP 防火墙端口"
 
@@ -2785,6 +2799,10 @@ msgstr "打开仪表盘"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:165
 msgid "Open login page"
 msgstr "打开登录页面"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:760
+msgid "Open peer relay firewall port"
+msgstr "开放对端中继防火墙端口"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:696
 msgid "OpenWrt forwarding"
@@ -2812,7 +2830,7 @@ msgstr ""
 "可选功能：选中的接入 WiFi 或设备接口绕过 SBProxy。未选中的来源保持现有监听接"
 "口和路由行为，无需修改网段或 DHCP。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:890
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:897
 msgid ""
 "Other DERP servers in host:port format. All mesh peers share the configured "
 "PSK."
@@ -2918,12 +2936,12 @@ msgstr "对端路由发现"
 msgid "Peer State"
 msgstr "对端状态"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:986
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:993
 msgid "Peer connectivity"
 msgstr "对端连通性"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:399
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:998
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1005
 msgid "Peer is reachable."
 msgstr "对端可访问。"
 
@@ -2952,11 +2970,11 @@ msgid "Peer status is unavailable"
 msgstr "对端状态不可用"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:399
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:998
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1005
 msgid "Peer test failed."
 msgstr "对端测试失败。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:977
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:984
 msgid "Peer test target"
 msgstr "对端测试目标"
 
@@ -2972,7 +2990,7 @@ msgstr "将完整的 DNS 缓存持久保存到缓存文件。"
 msgid "Persistent keepalive interval"
 msgstr "持久 keepalive 间隔"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:987
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:994
 msgid "Ping peer"
 msgstr "Ping 对端"
 
@@ -3421,7 +3439,7 @@ msgstr "规则集不存在或已禁用：%s"
 msgid "Rule-set download in mainland mode"
 msgstr "大陆白名单模式的规则集下载出站"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:765
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:772
 msgid ""
 "Run a complete TLS-protected DERP and optional STUN server inside sing-box. "
 "Add this server to the Tailnet DERP map in Tailscale Access Controls before "
@@ -3760,7 +3778,7 @@ msgstr "标准"
 msgid "State"
 msgstr "状态"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1002
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1009
 msgid "State directory"
 msgstr "状态目录"
 
@@ -3768,7 +3786,7 @@ msgstr "状态目录"
 msgid "Static peer routes"
 msgstr "静态对端路由"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:759
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:766
 msgid "Static relay endpoints"
 msgstr "静态中继端点"
 
@@ -3845,7 +3863,7 @@ msgstr "系统状态"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:244
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:287
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1010
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1017
 msgid "System interface"
 msgstr "系统接口"
 
@@ -4006,7 +4024,7 @@ msgstr "Tailscale 访问 LAN"
 msgid "Tailscale access WAN"
 msgstr "Tailscale 访问 WAN"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:824
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:831
 msgid "Tailscale certificate"
 msgstr "Tailscale 证书"
 
@@ -4075,7 +4093,7 @@ msgstr "测试中..."
 msgid "The ACME CA provider to use."
 msgstr "使用的 ACME CA 颁发机构。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:790
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:797
 msgid ""
 "The DERP node private identity is generated automatically when this file "
 "does not exist."
@@ -4456,7 +4474,7 @@ msgstr "UDP"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:736
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:888
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1036
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1043
 msgid "UDP NAT expiration time"
 msgstr "UDP NAT 过期时间"
 
@@ -4477,7 +4495,7 @@ msgstr "UDP over stream"
 msgid "UDP packet relay mode."
 msgstr "UDP 包中继模式。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1025
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1032
 msgid "UDP port"
 msgstr "UDP 端口"
 
@@ -4583,7 +4601,7 @@ msgstr "节点不可用：%s"
 msgid "Unavailable; configured routes are kept"
 msgstr "后端状态不可用；已配置路由仍会保留"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1031
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1038
 msgid "Underlay interface"
 msgstr "底层接口"
 
@@ -4709,7 +4727,7 @@ msgstr ""
 "请使用至少 16 个字符的独立随机密钥。面板仅允许 LAN 及显式授权的 Tailscale 接"
 "口访问，即使 WAN 入站策略为放行也不会暴露面板。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:820
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:827
 msgid ""
 "Use certificate files or ACME for a public DERP server. The Tailscale "
 "certificate option is intended for Tailnet-only deployments and requires "
@@ -4773,7 +4791,7 @@ msgstr "VLESS"
 msgid "VMess"
 msgstr "VMess"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:798
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:805
 msgid "Verify Tailnet clients"
 msgstr "验证 Tailnet 客户端"
 
@@ -4906,20 +4924,20 @@ msgid "Your %s was successfully uploaded. Size: %sB."
 msgstr "您的 %s 已成功上传。大小：%sB。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:659
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:857
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:864
 msgid "ZeroSSL"
 msgstr "ZeroSSL"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:745
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:795
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:917
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:964
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1007
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:802
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:924
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:971
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1014
 msgid "absolute path"
 msgstr "绝对路径"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:883
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:885
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:890
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:892
 msgid "blank or valid URL"
 msgstr "留空或有效的 URL"
 
@@ -4950,7 +4968,7 @@ msgstr "gRPC 允许无活动连接"
 msgid "gRPC service name"
 msgstr "gRPC 服务名称"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:897
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:904
 msgid "host:port"
 msgstr "主机:端口"
 
@@ -5054,10 +5072,10 @@ msgstr "有效 DNS 服务器地址"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1804
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1926
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1929
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:813
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:815
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:948
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:950
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:820
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:822
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:955
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:957
 msgid "valid URL"
 msgstr "有效网址"
 
@@ -5069,11 +5087,11 @@ msgstr "有效 UUID"
 msgid "valid base64 key with %d characters"
 msgstr "包含 %d 个字符的有效 base64 密钥"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:852
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:859
 msgid "valid email address"
 msgstr "有效的邮箱地址"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:983
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:990
 msgid "valid host name or IP address"
 msgstr "有效的主机名或 IP 地址"
 
@@ -5082,7 +5100,7 @@ msgstr "有效的主机名或 IP 地址"
 msgid "valid hostname"
 msgstr "有效主机名"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1016
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1023
 msgid "valid interface name"
 msgstr "有效的接口名称"
 

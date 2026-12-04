@@ -102,7 +102,7 @@ for field in ssh_server ssh_disable_pty ssh_disable_sftp ssh_disable_forwarding 
 	printf '%s\n' "$tailscale_form" | grep -Eq "s\.taboption\('security', [^,]+, '$field'"
 done
 
-for field in relay_server_enabled relay_server_port relay_server_static_endpoints; do
+for field in relay_server_enabled relay_server_port relay_server_firewall relay_server_static_endpoints; do
 	printf '%s\n' "$tailscale_form" | grep -Eq "s\.taboption\('relay', [^,]+, '$field'"
 done
 

@@ -62,6 +62,9 @@ grep -Fq 'mesh_with:' "$GENERATOR"
 grep -Fq 'stun:' "$GENERATOR"
 grep -Fq 'accept DERP HTTPS' "$FIREWALL"
 grep -Fq 'accept DERP STUN' "$FIREWALL"
+grep -Fq 'accept Tailscale peer relay' "$FIREWALL"
+grep -Fq "relay_server_firewall" "$FIREWALL"
+grep -Fq "option relay_server_firewall '1'" "$DEFAULTS"
 grep -Fq "option derp_server_enabled '0'" "$DEFAULTS"
 
 echo 'Modern sing-box capability checks passed: DNS, memory guard, dialer/TLS, Hysteria2, Tailscale certificates and DERP are integrated'

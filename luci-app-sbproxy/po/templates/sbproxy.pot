@@ -34,11 +34,17 @@ msgstr ""
 msgid "/etc/sbproxy/certs/..., /etc/acme/..., /etc/ssl/..."
 msgstr ""
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:754
+msgid ""
+"0 picks a random port, which cannot be opened in the firewall or forwarded. "
+"Use a fixed port such as 40000 for a reachable relay."
+msgstr ""
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:997
 msgid "4 or 6. Not limited if empty."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:910
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:917
 msgid "64 lowercase hexadecimal characters"
 msgstr ""
 
@@ -56,7 +62,7 @@ msgstr ""
 msgid "<strong>Save your configuration before uploading files!</strong>"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:900
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:907
 msgid "A mesh PSK or PSK file is required when DERP mesh peers are configured."
 msgstr ""
 
@@ -64,11 +70,11 @@ msgstr ""
 msgid "A random available port is assigned on first installation."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:972
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:979
 msgid "ACL tags"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:823
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:830
 msgid "ACME"
 msgstr ""
 
@@ -96,10 +102,16 @@ msgstr ""
 msgid "Accept search domain"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:784
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:791
 msgid ""
 "Accept the configured DERP TCP port and STUN UDP port from all firewall "
 "zones. Only enable this for an intentionally public server."
+msgstr ""
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:761
+msgid ""
+"Accept the configured peer relay UDP port from all firewall zones. Only "
+"applies to a fixed port."
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1849
@@ -165,7 +177,7 @@ msgstr ""
 msgid "Add a server"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:804
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:811
 msgid "Additional client verification URLs"
 msgstr ""
 
@@ -335,11 +347,11 @@ msgstr ""
 msgid "Are you sure you want to log out of Tailscale on this device?"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:954
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:961
 msgid "Auth key"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:959
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:966
 msgid "Auth key file"
 msgstr ""
 
@@ -365,7 +377,7 @@ msgstr ""
 msgid "Authentication type"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:799
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:806
 msgid "Authorize DERP clients through the embedded Tailscale endpoint."
 msgstr ""
 
@@ -436,7 +448,7 @@ msgstr ""
 msgid "Blacklist mode"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:873
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:880
 msgid "Blank page"
 msgstr ""
 
@@ -483,7 +495,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:821
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:828
 msgid "Certificate files"
 msgstr ""
 
@@ -644,7 +656,7 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:937
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:944
 msgid "Control server"
 msgstr ""
 
@@ -678,31 +690,31 @@ msgstr ""
 msgid "Custom routing"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:862
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:869
 msgid "DERP ACME alternative HTTP port"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:866
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:873
 msgid "DERP ACME alternative TLS port"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:847
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:854
 msgid "DERP ACME email"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:855
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:862
 msgid "DERP ACME provider"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:776
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:783
 msgid "DERP HTTPS port"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:925
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:932
 msgid "DERP STUN listen address"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:931
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:938
 msgid "DERP STUN port"
 msgstr ""
 
@@ -710,43 +722,43 @@ msgstr ""
 msgid "DERP Server"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:829
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:836
 msgid "DERP certificate path"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:819
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:826
 msgid "DERP certificate source"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:842
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:849
 msgid "DERP domains"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:871
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:878
 msgid "DERP home page"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:789
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:796
 msgid "DERP identity path"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:770
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:777
 msgid "DERP listen address"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:904
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:911
 msgid "DERP mesh PSK"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:913
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:920
 msgid "DERP mesh PSK file"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:889
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:896
 msgid "DERP mesh peers"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:835
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:842
 msgid "DERP private key path"
 msgstr ""
 
@@ -882,7 +894,7 @@ msgstr ""
 msgid "Default DNS strategy"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:872
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:879
 msgid "Default information page"
 msgstr ""
 
@@ -906,7 +918,7 @@ msgstr ""
 msgid "Default server name"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:777
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:784
 msgid ""
 "Defaults to 8443 to avoid the LuCI HTTPS listener. Publish this exact port "
 "in the Tailnet DERP map, or forward an external port to it."
@@ -1273,11 +1285,11 @@ msgstr ""
 msgid "Enable ACME"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:920
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:927
 msgid "Enable DERP STUN"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:764
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:771
 msgid "Enable DERP server"
 msgstr ""
 
@@ -1344,11 +1356,11 @@ msgstr ""
 msgid "Encrypt method"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:978
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:985
 msgid "Enter a Tailscale IP address, machine name, or MagicDNS name."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:993
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1000
 msgid "Enter a peer test target first."
 msgstr ""
 
@@ -1356,7 +1368,7 @@ msgstr ""
 msgid "Enter extra ports or ranges on one line, separated by commas or spaces."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:967
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:974
 msgid "Ephemeral node"
 msgstr ""
 
@@ -1442,21 +1454,21 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:647
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:649
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:745
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:795
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:813
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:815
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:852
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:883
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:885
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:897
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:910
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:802
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:820
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:822
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:859
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:890
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:892
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:904
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:917
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:948
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:950
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:964
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:983
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1007
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1016
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:924
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:955
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:957
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:971
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:990
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1014
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1023
 msgid "Expecting: %s"
 msgstr ""
 
@@ -1936,7 +1948,7 @@ msgid "Interface Control"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:292
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1019
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1026
 msgid "Interface MTU"
 msgstr ""
 
@@ -2040,7 +2052,7 @@ msgstr ""
 msgid "Keep direct access to local LAN subnets while using an exit node."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1011
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1018
 msgid ""
 "Keep tailscale0 unless another Tailscale-compatible device name is "
 "explicitly required."
@@ -2098,7 +2110,7 @@ msgstr ""
 msgid "Latest version: %s"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:938
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:945
 msgid ""
 "Leave blank for the official Tailscale control plane, or enter a Headscale "
 "URL."
@@ -2112,7 +2124,7 @@ msgid ""
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:658
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:856
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:863
 msgid "Let's Encrypt"
 msgstr ""
 
@@ -2710,7 +2722,7 @@ msgstr ""
 msgid "Only process traffic from specific interfaces. Leave empty for all."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:783
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:790
 msgid "Open DERP firewall ports"
 msgstr ""
 
@@ -2720,6 +2732,10 @@ msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:165
 msgid "Open login page"
+msgstr ""
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:760
+msgid "Open peer relay firewall port"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:696
@@ -2746,7 +2762,7 @@ msgid ""
 "No subnet or DHCP changes are required."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:890
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:897
 msgid ""
 "Other DERP servers in host:port format. All mesh peers share the configured "
 "PSK."
@@ -2852,12 +2868,12 @@ msgstr ""
 msgid "Peer State"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:986
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:993
 msgid "Peer connectivity"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:399
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:998
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1005
 msgid "Peer is reachable."
 msgstr ""
 
@@ -2886,11 +2902,11 @@ msgid "Peer status is unavailable"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:399
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:998
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1005
 msgid "Peer test failed."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:977
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:984
 msgid "Peer test target"
 msgstr ""
 
@@ -2906,7 +2922,7 @@ msgstr ""
 msgid "Persistent keepalive interval"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:987
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:994
 msgid "Ping peer"
 msgstr ""
 
@@ -3355,7 +3371,7 @@ msgstr ""
 msgid "Rule-set download in mainland mode"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:765
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:772
 msgid ""
 "Run a complete TLS-protected DERP and optional STUN server inside sing-box. "
 "Add this server to the Tailnet DERP map in Tailscale Access Controls before "
@@ -3671,7 +3687,7 @@ msgstr ""
 msgid "State"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1002
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1009
 msgid "State directory"
 msgstr ""
 
@@ -3679,7 +3695,7 @@ msgstr ""
 msgid "Static peer routes"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:759
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:766
 msgid "Static relay endpoints"
 msgstr ""
 
@@ -3754,7 +3770,7 @@ msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:244
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:287
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1010
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1017
 msgid "System interface"
 msgstr ""
 
@@ -3915,7 +3931,7 @@ msgstr ""
 msgid "Tailscale access WAN"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:824
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:831
 msgid "Tailscale certificate"
 msgstr ""
 
@@ -3984,7 +4000,7 @@ msgstr ""
 msgid "The ACME CA provider to use."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:790
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:797
 msgid ""
 "The DERP node private identity is generated automatically when this file "
 "does not exist."
@@ -4338,7 +4354,7 @@ msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:736
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:888
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1036
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1043
 msgid "UDP NAT expiration time"
 msgstr ""
 
@@ -4359,7 +4375,7 @@ msgstr ""
 msgid "UDP packet relay mode."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1025
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1032
 msgid "UDP port"
 msgstr ""
 
@@ -4463,7 +4479,7 @@ msgstr ""
 msgid "Unavailable; configured routes are kept"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1031
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1038
 msgid "Underlay interface"
 msgstr ""
 
@@ -4587,7 +4603,7 @@ msgid ""
 "input is allowed."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:820
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:827
 msgid ""
 "Use certificate files or ACME for a public DERP server. The Tailscale "
 "certificate option is intended for Tailnet-only deployments and requires "
@@ -4646,7 +4662,7 @@ msgstr ""
 msgid "VMess"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:798
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:805
 msgid "Verify Tailnet clients"
 msgstr ""
 
@@ -4777,20 +4793,20 @@ msgid "Your %s was successfully uploaded. Size: %sB."
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:659
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:857
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:864
 msgid "ZeroSSL"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:745
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:795
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:917
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:964
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1007
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:802
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:924
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:971
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1014
 msgid "absolute path"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:883
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:885
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:890
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:892
 msgid "blank or valid URL"
 msgstr ""
 
@@ -4821,7 +4837,7 @@ msgstr ""
 msgid "gRPC service name"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:897
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:904
 msgid "host:port"
 msgstr ""
 
@@ -4922,10 +4938,10 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1804
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1926
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1929
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:813
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:815
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:948
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:950
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:820
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:822
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:955
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:957
 msgid "valid URL"
 msgstr ""
 
@@ -4937,11 +4953,11 @@ msgstr ""
 msgid "valid base64 key with %d characters"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:852
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:859
 msgid "valid email address"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:983
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:990
 msgid "valid host name or IP address"
 msgstr ""
 
@@ -4950,7 +4966,7 @@ msgstr ""
 msgid "valid hostname"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1016
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1023
 msgid "valid interface name"
 msgstr ""
 

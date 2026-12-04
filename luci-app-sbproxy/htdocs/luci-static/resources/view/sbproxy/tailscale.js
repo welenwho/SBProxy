@@ -750,9 +750,16 @@ return view.extend({
 		o.depends('enabled', '1');
 		o.rmempty = false;
 
-		o = s.taboption('relay', form.Value, 'relay_server_port', _('Peer relay UDP port'));
+		o = s.taboption('relay', form.Value, 'relay_server_port', _('Peer relay UDP port'),
+			_('0 picks a random port, which cannot be opened in the firewall or forwarded. Use a fixed port such as 40000 for a reachable relay.'));
 		o.default = '0';
 		o.datatype = 'range(0,65535)';
+		o.depends({ enabled: '1', relay_server_enabled: '1' });
+		o.rmempty = false;
+
+		o = s.taboption('relay', form.Flag, 'relay_server_firewall', _('Open peer relay firewall port'),
+			_('Accept the configured peer relay UDP port from all firewall zones. Only applies to a fixed port.'));
+		o.default = o.enabled;
 		o.depends({ enabled: '1', relay_server_enabled: '1' });
 		o.rmempty = false;
 

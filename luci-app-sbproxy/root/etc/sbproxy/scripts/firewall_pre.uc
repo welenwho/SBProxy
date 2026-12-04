@@ -35,6 +35,16 @@ if (dashboard_enabled && !dashboard_allow_tailscale && dashboard_port && match(d
 	match(dashboard_tailscale_interface, /^[A-Za-z0-9_.-]+$/))
 	push(input, `iifname "${dashboard_tailscale_interface}" tcp dport ${dashboard_port} counter drop comment "!${cfgname}: keep dashboard off Tailnet"`);
 
+/* A Tailscale peer relay must receive UDP from NATed peers on the Internet.
+ * Port 0 lets tailscaled pick a random port, which cannot be opened here. */
+const relay_enabled = uci.get(cfgname, 'tailscale', 'enabled') === '1' &&
+      uci.get(cfgname, 'tailscale', 'relay_server_enabled') === '1';
+const relay_firewall = uci.get(cfgname, 'tailscale', 'relay_server_firewall') !== '0';
+const relay_port = uci.get(cfgname, 'tailscale', 'relay_server_port') || '0';
+if (relay_enabled && relay_firewall && match(relay_port, /^[0-9]+$/) &&
+    int(relay_port) >= 1 && int(relay_port) <= 65535)
+	push(input, `udp dport ${relay_port} counter accept comment "!${cfgname}: accept Tailscale peer relay"`);
+
 const derp_enabled = uci.get(cfgname, 'tailscale', 'enabled') === '1' &&
       uci.get(cfgname, 'tailscale', 'derp_server_enabled') === '1';
 const derp_firewall = uci.get(cfgname, 'tailscale', 'derp_firewall') !== '0';
