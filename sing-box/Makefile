@@ -5,13 +5,13 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=sing-box
-PKG_UPSTREAM_VERSION:=1.14.7
-PKG_VERSION:=1.14.7
+PKG_UPSTREAM_VERSION:=1.14.8
+PKG_VERSION:=1.14.8
 PKG_RELEASE:=1
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_UPSTREAM_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/SagerNet/sing-box/tar.gz/v$(PKG_UPSTREAM_VERSION)?
-PKG_HASH:=f8f226d3facdb90f93e6b1d5a134e5cdb495a201e92a35a5e30386c4eadd12be
+PKG_HASH:=253d963ad2a3faca734a0fdb83eaa4fcb56b904617f2da40a52a1b05123a03b2
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)
 
 # Written only after both architectures have been published successfully.
