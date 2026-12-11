@@ -1,3 +1,0 @@
-//# allFunctionsCalledOnLoad
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./BecdAgJq.js","./By32r9zU.js","./entry.CK2IE855.css"])))=>i.map(i=>d[i]);
-import{hr as e,un as t}from"./By32r9zU.js";var n=null;function r(){return n||=t(()=>import(`./BecdAgJq.js`).then(e(1)),__vite__mapDeps([0,1,2]),import.meta.url).then(e=>{let t=e.default;return t.setOptions({time:{timezone:void 0}}),t}),n}export{r as t};
