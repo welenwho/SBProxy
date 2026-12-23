@@ -23,13 +23,28 @@ CRON_LOCK="/var/lock/root-crontab"
 CRON_TAG="#${CONF}_autosetup"
 TAILSCALE_STOP_FILE="$RUN_DIR/tailscale.stopping"
 
+resolve_dnsmasq_dir() {
+	local cfg="$1"
+	local conf_file="${2:-/tmp/etc/dnsmasq.conf.$cfg}"
+	local conf_dir=""
+
+	if [ -n "$cfg" ] && [ -f "$conf_file" ]; then
+		conf_dir="$(awk -F '=' '/^conf-dir=/ {print $2; exit}' "$conf_file")"
+	fi
+	if [ -z "$conf_dir" ] && [ -n "$cfg" ]; then
+		conf_dir="$(uci -q get "dhcp.$cfg.confdir")"
+	fi
+	conf_dir="${conf_dir%%,*}"
+	case "$conf_dir" in
+	/*) ;;
+	*) conf_dir="/tmp/dnsmasq${cfg:+.$cfg}.d" ;;
+	esac
+	printf '%s/dnsmasq-sbproxy.d\n' "${conf_dir%/}"
+}
+
 # we don't know which is the default server, just take the first one
 DNSMASQ_UCI_CONFIG="$(uci -q show "dhcp.@dnsmasq[0]" | awk 'NR==1 {split($0, conf, /[.=]/); print conf[2]}')"
-if [ -f "/tmp/etc/dnsmasq.conf.$DNSMASQ_UCI_CONFIG" ]; then
-	DNSMASQ_DIR="$(awk -F '=' '/^conf-dir=/ {print $2}' "/tmp/etc/dnsmasq.conf.$DNSMASQ_UCI_CONFIG")/dnsmasq-sbproxy.d"
-else
-	DNSMASQ_DIR="/tmp/dnsmasq.d/dnsmasq-sbproxy.d"
-fi
+DNSMASQ_DIR="$(resolve_dnsmasq_dir "$DNSMASQ_UCI_CONFIG")"
 
 log() {
 	printf '%s [DAEMON] %s\n' "$(date "+%Y-%m-%d %H:%M:%S")" "$*" >> "$LOG_PATH"

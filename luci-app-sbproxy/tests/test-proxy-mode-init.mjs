@@ -67,3 +67,48 @@ printf '%s' "$API_URL"
 }
 assert.match(source, /\[ "\$routing_mode" != "disabled" \] \|\| dashboard_enabled=0/);
 console.log('Tailscale helper always uses its internal gRPC API port, even with the dashboard enabled');
+
+// OpenWrt dnsmasq defers starting its boot instance until the first interface
+// comes up, so /tmp/etc/dnsmasq.conf.<cfg> may not exist when S99sbproxy runs.
+// resolve_dnsmasq_dir() must fall back to dnsmasq.init's deterministic
+// per-instance confdir rather than /tmp/dnsmasq.d.
+const resolveDnsmasqDir = source.slice(
+  source.indexOf('resolve_dnsmasq_dir() {'),
+  source.indexOf('\n# we don\'t know which is the default server')
+);
+assert(resolveDnsmasqDir.includes('/tmp/dnsmasq${cfg:+.$cfg}.d'));
+for (const [label, cfg, confContent, uciConfdir, expected] of [
+  ['missing conf file, default anonymous cfg', 'cfg01411c', null, '', '/tmp/dnsmasq.cfg01411c.d/dnsmasq-sbproxy.d'],
+  ['missing conf file, custom UCI confdir with filter', 'cfg01411c', null, '/tmp/custom-dns.d,*.conf', '/tmp/custom-dns.d/dnsmasq-sbproxy.d'],
+  ['existing conf file with filter suffix', 'cfg01411c', 'conf-dir=/tmp/from-conf.d,*.conf\n', '', '/tmp/from-conf.d/dnsmasq-sbproxy.d'],
+  ['missing conf file, named section', 'main', null, '', '/tmp/dnsmasq.main.d/dnsmasq-sbproxy.d'],
+  ['missing conf file, non-absolute UCI confdir ignored', 'cfg01411c', null, 'relative/dir', '/tmp/dnsmasq.cfg01411c.d/dnsmasq-sbproxy.d'],
+  ['empty cfg falls back to /tmp/dnsmasq.d', '', null, '', '/tmp/dnsmasq.d/dnsmasq-sbproxy.d'],
+]) {
+  const result = spawnSync('sh', ['-c', `
+uci() { printf '%s' "$UCI_CONFDIR"; }
+${resolveDnsmasqDir}
+tmpfile=""
+if [ -n "$HAS_CONF" ]; then
+  tmpfile="$(mktemp)"
+  printf '%s' "$CONF_CONTENT" > "$tmpfile"
+else
+  tmpfile="/nonexistent/dnsmasq.conf.$CFG"
+fi
+out="$(resolve_dnsmasq_dir "$CFG" "$tmpfile")"
+[ -n "$HAS_CONF" ] && rm -f "$tmpfile"
+printf '%s' "$out"
+`], {
+    env: {
+      ...process.env,
+      CFG: cfg,
+      HAS_CONF: confContent != null ? '1' : '',
+      CONF_CONTENT: confContent ?? '',
+      UCI_CONFDIR: uciConfdir,
+    },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, expected, label);
+}
+console.log('DNSMasq confdir resolution tests passed');
