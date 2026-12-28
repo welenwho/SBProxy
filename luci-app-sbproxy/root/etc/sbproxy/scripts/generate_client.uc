@@ -1219,6 +1219,8 @@ config.outbounds = [
 	}
 ];
 let emitted_nodes = {};
+let emitted_node_types = {};
+const non_smart_tags = {};
 function emit_node(entry, endpoint) {
 	const signature = sprintf('%J', removeBlankAttrs(entry));
 	if (entry.tag in emitted_nodes) {
@@ -1227,6 +1229,8 @@ function emit_node(entry, endpoint) {
 		return;
 	}
 	emitted_nodes[entry.tag] = signature;
+	if (entry.type)
+		emitted_node_types[entry.tag] = entry.type;
 	push(endpoint ? config.endpoints : config.outbounds, entry);
 }
 /* Smart selection keeps the same routing tags and candidate resolution as URLTest. */
@@ -1318,10 +1322,14 @@ if (!isEmpty(main_node)) {
 			);
 			if (!length(urltest_list))
 				die(sprintf('Routing URLTest group %s has no available nodes.', cfg['.name']));
+			const urltest_tags = map(urltest_list, (k) => get_node_outbound_tag(k));
+			if (cfg.urltest_smart !== '1')
+				for (let tag in urltest_tags)
+					non_smart_tags[tag] = true;
 			push(config.outbounds, selection_group({
 				type: 'urltest',
 				tag: get_routing_outbound_tag(cfg['.name']),
-				outbounds: map(urltest_list, (k) => get_node_outbound_tag(k)),
+				outbounds: urltest_tags,
 				url: cfg.urltest_url,
 				interval: strToTime(cfg.urltest_interval || '60'),
 				tolerance: strToInt(cfg.urltest_tolerance ?? '75'),
@@ -1345,6 +1353,7 @@ if (!isEmpty(main_node)) {
 					endpoint.domain_resolver = null;
 				}
 				emit_node(endpoint, true);
+				non_smart_tags[endpoint.tag] = true;
 			} else {
 				const routed_outbound = generate_outbound(outbound);
 				if (!routed_outbound)
@@ -1356,6 +1365,7 @@ if (!isEmpty(main_node)) {
 					routed_outbound.domain_resolver = null;
 				}
 				emit_node(routed_outbound, false);
+				non_smart_tags[routed_outbound.tag] = true;
 			}
 		}
 	});
@@ -1383,6 +1393,8 @@ if (!isEmpty(main_node)) {
 for (let group in domain_groups) {
 	if (group.node === '_reject') continue;
 	const tag = group_outbound(group);
+	if (tag !== 'direct-out' && tag !== 'main-out')
+		non_smart_tags[tag] = true;
 	if (length(filter([...config.outbounds, ...config.endpoints], (out) => out.tag === tag))) continue;
 	const node = uci.get_all(uciconfig, group.node);
 	const entry = node.type === 'wireguard' ? generate_endpoint(node) : generate_outbound(node);
@@ -1745,7 +1757,19 @@ const output_path = getenv('SBPROXY_CLIENT_CONFIG_PATH') || RUN_DIR + '/sing-box
 if (!writefile(output_path, sprintf('%.J\n', removeBlankAttrs(config))))
 	exit(1);
 
+const smart_node_types = {};
+const external_node_types = {};
+for (let group in smart_groups)
+	for (let tag in group.nodes)
+		if (emitted_node_types[tag])
+			smart_node_types[tag] = emitted_node_types[tag];
+for (let tag in keys(non_smart_tags))
+	if (emitted_node_types[tag])
+		external_node_types[tag] = emitted_node_types[tag];
+
 if (!writefile(output_path + '.smart.json', sprintf('%.J\n', {
 	api_port: clash_controller_port, api_secret: clash_controller_secret,
-	probe_port: smart_probe_port, probe_tag: smart_probe_tag, groups: smart_groups
+	probe_port: smart_probe_port, probe_tag: smart_probe_tag,
+	node_types: smart_node_types, external_node_types: external_node_types,
+	groups: smart_groups
 }))) die('Unable to write smart selection plan.');

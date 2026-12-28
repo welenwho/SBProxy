@@ -18,6 +18,18 @@ for (let file in ARGV) {
   }
   continue;
  }
+ const multi = match(file, /\/(multi-proto|multi-proto-ext)\.json$/);
+ if (multi) {
+  assert(length(plan.groups) === 2, multi[1] + ': two smart groups');
+  assert(plan.node_types['at-1'] === 'anytls' && plan.node_types['at-2'] === 'anytls', multi[1] + ': anytls node_types');
+  assert(plan.node_types['node-a'] === 'socks' && plan.node_types['node-b'] === 'socks', multi[1] + ': socks node_types');
+  assert(plan.external_node_types['node-a'] === 'socks', multi[1] + ': fixed socks recorded in external_node_types');
+  if (multi[1] === 'multi-proto')
+   assert(!plan.external_node_types['at-ext'], 'multi-proto: no external anytls');
+  else
+   assert(plan.external_node_types['at-ext'] === 'anytls', 'multi-proto-ext: external anytls recorded');
+  continue;
+ }
  const ordinary = index(file, 'ordinary') >= 0;
  assert(length(plan.groups) === (ordinary ? 0 : 1), 'Plan group count');
  if (ordinary) {

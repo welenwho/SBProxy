@@ -5,6 +5,7 @@ import { readfile, writefile, popen, open, stat } from 'fs';
 import { urlencode } from 'luci.http';
 import {
 	observe, observeSession, createSessionLogState, consumeSessionLogLine,
+	resolveActiveNode, resolveRemoteAttributionTarget,
 	eligibleNodes, speedCandidates, recordSpeeds, decide
 } from 'smart_score';
 
@@ -107,24 +108,17 @@ while (true) {
 	if (api_failures >= 6)
 		warn('Smart selection: Clash API is reachable again.\n');
 	api_failures = 0;
-	const active_candidates = [];
-	for (let group in plan.groups) {
-		const current = snapshot.proxies[group.tag]?.now;
-		if (current && index(group.nodes, current) >= 0 &&
-		    current !== group.fallback && current !== plan.probe_tag &&
-		    index(active_candidates, current) < 0)
-			push(active_candidates, current);
-	}
-	const unambiguous_active = length(active_candidates) === 1 ? active_candidates[0] : null;
+	const unambiguous_active = resolveRemoteAttributionTarget(plan, snapshot.proxies);
 	const all_sessions = sessionFailures(unambiguous_active);
 	for (let group in plan.groups) {
 		const live = snapshot.proxies[group.tag];
 		if (!live) continue;
 		const state = states[group.tag] ||= { samples: {}, cursor: 0, switched: 0, bandwidth_at: 0, fallback: group.fallback };
 		const current = live.now;
+		const active_node = resolveActiveNode(group, snapshot.proxies);
 		/* Four rotating candidates plus the active node and challenger bound work per cycle. */
 		const batch = [];
-		if (index(group.nodes, current) >= 0) push(batch, current);
+		if (active_node) push(batch, active_node);
 		if (state.challenger && index(batch, state.challenger) < 0) push(batch, state.challenger);
 		for (let i = 0; i < length(group.nodes) && i < 4; i++) {
 			const node = group.nodes[state.cursor++ % length(group.nodes)];
@@ -163,7 +157,8 @@ while (true) {
 			state.switched = time(); state.wins = 0; state.challenger = null;
 			warn(sprintf('Smart selection: %s -> %s (%s)\n', current, next, group.tag));
 		}
-		if (state.samples[current]?.failures > 0 || state.samples[current]?.session_failures > 0)
+		if (state.samples[current]?.failures > 0 || state.samples[current]?.session_failures > 0 ||
+		    (active_node && state.samples[active_node]?.session_failures > 0))
 			urgent = true;
 		writefile(plan_path + '.status', sprintf('%.J\n', states));
 	}

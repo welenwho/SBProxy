@@ -117,4 +117,102 @@ pid=''
 cat "$TMP/unreach-out"
 grep -q 'high bandwidth' "$TMP/switches"
 
-echo 'Smart daemon integration passed: throughput selection, session log, unreachable remote failover, private probing, API secret, API outage'
+# Multi-group (anytls + socks) at warn level: remote: network is unreachable
+# attributes strictly to active anytls node (including fallback unwrap), triggers
+# failover only on the anytls group, and never touches the socks group.
+cat > "$TMP/multi-plan.json" <<'JSON'
+{"api_port":19090,"api_secret":"dash'secret","probe_port":19091,"probe_tag":"probe","log_path":"LOG_PATH","node_types":{"welen-a":"anytls","welen-b":"anytls","happeny-a":"socks","happeny-b":"socks"},"external_node_types":{"fixed-wg":"wireguard"},"groups":[{"tag":"welen","nodes":["welen-a","welen-b"],"fallback":"welen-fb","bandwidth":false},{"tag":"happeny","nodes":["happeny-a","happeny-b"],"fallback":"happeny-fb","bandwidth":false}]}
+JSON
+sed -i.bak "s|LOG_PATH|$TMP/multi.log|" "$TMP/multi-plan.json"
+cat > "$TMP/multi.log" <<'LOG'
+ERROR [3413323728 174ms] connection: connection download closed: remote: open connection to [2001:4860:482c:e00::]:443 using outbound/direct[sbp-node-direct]: dial tcp [2001:4860:482c:e00::]:443: connect: network is unreachable
+LOG
+cat > "$TMP/bin/curl" <<'MOCK'
+#!/bin/sh
+url=''
+data=''
+auth=''
+for arg do
+ url="$arg"
+ case "$arg" in *'"name"'*) data="$arg";; 'Authorization: '*) auth="$arg";; esac
+done
+case "$url" in
+ http://127.0.0.1:19090/*) [ "$auth" = "Authorization: Bearer dash'secret" ] || exit 22 ;;
+esac
+case "$url" in
+ */proxies) echo "${MOCK_PROXIES}" ;;
+ *'/delay?'*)
+  case "$url" in
+   *welen-a*) echo '{"delay":50}' ;;
+   *welen-b*) echo '{"delay":250}' ;;
+   *happeny-a*) echo '{"delay":60}' ;;
+   *happeny-b*) echo '{"delay":250}' ;;
+   *) echo '{"delay":100}' ;;
+  esac ;;
+ *'/proxies/welen') printf 'welen:%s\n' "$data" >> "$MOCK_TMP/multi-switches" ;;
+ *'/proxies/happeny') printf 'happeny:%s\n' "$data" >> "$MOCK_TMP/multi-switches" ;;
+ *) exit 22 ;;
+esac
+MOCK
+chmod +x "$TMP/bin/curl"
+: > "$TMP/multi-switches"
+PATH="$TMP/bin:$PATH" MOCK_TMP="$TMP" \
+ MOCK_PROXIES='{"proxies":{"welen":{"now":"welen-a"},"happeny":{"now":"happeny-a"}}}' \
+ ucode -L "$ROOT/root/etc/sbproxy/scripts" \
+ "$ROOT/root/etc/sbproxy/scripts/smart_select.uc" "$TMP/multi-plan.json" >"$TMP/multi-out" 2>&1 &
+pid=$!
+sleep 2
+[ ! -s "$TMP/multi-switches" ]
+ucode -e "import { readfile } from 'fs';
+const st = json(readfile('$TMP/multi-plan.json.status'));
+exit(st.welen.samples['welen-a'].session_failures === 1 && st.happeny.samples['happeny-a'].session_failures === 0 ? 0 : 1);"
+printf '%s\n' 'ERROR [3413323799 180ms] connection: connection download closed: remote: open connection to [2001:4860:482c:e00::]:443 using outbound/direct[sbp-node-direct]: dial tcp [2001:4860:482c:e00::]:443: connect: network is unreachable' >> "$TMP/multi.log"
+sleep 11
+kill "$pid" 2>/dev/null || :
+wait "$pid" 2>/dev/null || :
+pid=''
+cat "$TMP/multi-out"
+grep -q 'welen:.*welen-b' "$TMP/multi-switches"
+! grep -q 'happeny:' "$TMP/multi-switches"
+ucode -e "import { readfile } from 'fs';
+const st = json(readfile('$TMP/multi-plan.json.status'));
+exit(st.happeny.samples['happeny-a'].session_failures === 0 ? 0 : 1);"
+
+# Two active anytls groups at warn level: ambiguous remote: error blames neither.
+sed 's|"happeny-a":"socks"|"happeny-a":"anytls"|' "$TMP/multi-plan.json" > "$TMP/multi-ambig.json"
+cat > "$TMP/multi.log" <<'LOG'
+ERROR [3413323801 174ms] connection: connection download closed: remote: open connection to [2001:4860:482c:e00::]:443 using outbound/direct[sbp-node-direct]: dial tcp [2001:4860:482c:e00::]:443: connect: network is unreachable
+LOG
+: > "$TMP/multi-switches"
+PATH="$TMP/bin:$PATH" MOCK_TMP="$TMP" \
+ MOCK_PROXIES='{"proxies":{"welen":{"now":"welen-a"},"happeny":{"now":"happeny-a"}}}' \
+ ucode -L "$ROOT/root/etc/sbproxy/scripts" \
+ "$ROOT/root/etc/sbproxy/scripts/smart_select.uc" "$TMP/multi-ambig.json" >"$TMP/multi-ambig-out" 2>&1 &
+pid=$!
+sleep 2
+kill "$pid" 2>/dev/null || :
+wait "$pid" 2>/dev/null || :
+pid=''
+[ ! -s "$TMP/multi-switches" ]
+ucode -e "import { readfile } from 'fs';
+const st = json(readfile('$TMP/multi-ambig.json.status'));
+exit(st.welen.samples['welen-a'].session_failures === 0 && st.happeny.samples['happeny-a'].session_failures === 0 ? 0 : 1);"
+
+# Fallback-state active node unwrap: welen -> welen-fb -> welen-a (anytls) receives session_failures=1.
+cat > "$TMP/multi.log" <<'LOG'
+ERROR [3413323802 174ms] connection: connection download closed: remote: open connection to [2001:4860:482c:e00::]:443 using outbound/direct[sbp-node-direct]: dial tcp [2001:4860:482c:e00::]:443: connect: network is unreachable
+LOG
+PATH="$TMP/bin:$PATH" MOCK_TMP="$TMP" \
+ MOCK_PROXIES='{"proxies":{"welen":{"now":"welen-fb"},"welen-fb":{"now":"welen-a"},"happeny":{"now":"happeny-a"}}}' \
+ ucode -L "$ROOT/root/etc/sbproxy/scripts" \
+ "$ROOT/root/etc/sbproxy/scripts/smart_select.uc" "$TMP/multi-plan.json" >"$TMP/multi-fb-out" 2>&1 &
+pid=$!
+sleep 2
+kill "$pid" 2>/dev/null || :
+wait "$pid" 2>/dev/null || :
+pid=''
+ucode -e "import { readfile } from 'fs';
+const st = json(readfile('$TMP/multi-plan.json.status'));
+exit(st.welen.samples['welen-a'].session_failures === 1 && st.happeny.samples['happeny-a'].session_failures === 0 ? 0 : 1);"
+
+echo 'Smart daemon integration passed: throughput selection, session log, unreachable remote failover, multi-group protocol attribution, fallback unwrap, private probing, API secret, API outage'

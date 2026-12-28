@@ -41,6 +41,61 @@ export function observeSession(previous, failed, now) {
 
 const SESSION_ERROR = /context deadline exceeded|i\/o timeout|connection timed out|handshake timeout|network is unreachable|network unreachable|host is unreachable|host unreachable|no route to host/i;
 const NON_NODE_OUTBOUNDS = ['direct', 'block', 'dns', 'selector', 'urltest'];
+/* Protocols in sing-box 1.14 whose client wraps server-side dial errors with
+ * the literal "remote: " prefix (sing-anytls v0.0.11 session/session.go:243). */
+const REMOTE_PREFIX_TYPES = ['anytls'];
+
+export function resolveActiveNode(group, proxies) {
+	let current = proxies?.[group.tag]?.now;
+	if (current === group.fallback)
+		current = proxies?.[group.fallback]?.now;
+	if (!current || index(group.nodes, current) < 0)
+		return null;
+	return current;
+};
+
+/* Determine the unambiguous local node tag for unattributed "remote: " errors
+ * at log_level=warn. When node_types is present, filter active nodes to
+ * protocols that actually emit "remote: " and reject attribution if any other
+ * non-smart outbound uses such a protocol. Legacy plans without node_types
+ * fall back to single-active-node attribution. */
+export function resolveRemoteAttributionTarget(plan, proxies) {
+	const groups = plan?.groups || [];
+	const probe_tag = plan?.probe_tag;
+	const active = [];
+	for (let group in groups) {
+		const node = resolveActiveNode(group, proxies);
+		if (node && node !== probe_tag && index(active, node) < 0)
+			push(active, node);
+	}
+	if (!length(active))
+		return null;
+
+	const node_types = plan?.node_types;
+	const has_node_types = type(node_types) === 'object' && length(keys(node_types)) > 0;
+	if (!has_node_types)
+		return length(active) === 1 ? active[0] : null;
+
+	const remote_active = filter(active, (node) => node_types[node] in REMOTE_PREFIX_TYPES);
+	if (length(remote_active) !== 1)
+		return null;
+
+	const target = remote_active[0];
+	for (let group in groups) {
+		if (resolveActiveNode(group, proxies))
+			continue;
+		for (let node in group.nodes)
+			if (node !== target && node_types[node] in REMOTE_PREFIX_TYPES)
+				return null;
+	}
+	const external_types = plan?.external_node_types;
+	if (type(external_types) === 'object') {
+		for (let tag, proto in external_types)
+			if (tag !== target && proto in REMOTE_PREFIX_TYPES)
+				return null;
+	}
+	return target;
+};
 
 function rememberConn(tracker, conn_id) {
 	if (!conn_id || conn_id in tracker.conn_seen) return;

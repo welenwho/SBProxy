@@ -1,6 +1,7 @@
 'use strict';
 import {
 	observe, observeSession, createSessionLogState, consumeSessionLogLine,
+	resolveActiveNode, resolveRemoteAttributionTarget,
 	observeSpeed, recordSpeeds, speedCandidates, score, eligibleNodes, decide
 } from 'smart_score';
 function assert(ok, message) { if (!ok) die(message); }
@@ -245,6 +246,125 @@ assert(consumeSessionLogLine(log, 'INFO [2013 0ms] outbound/vless[node-a]: outbo
 assert(
 	consumeSessionLogLine(log, 'ERROR [2014 2ms] connection: connection download closed: connect: network is unreachable', { active_node: 'node-a' }) === null,
 	'Different conn_id must not inherit previous connection outbound'
+);
+
+/* Active node fallback unwrapping and protocol-aware remote: attribution. */
+const multi_plan = {
+	probe_tag: 'probe',
+	node_types: {
+		'welen-a': 'anytls',
+		'welen-b': 'anytls',
+		'happeny-a': 'socks',
+		'happeny-b': 'wireguard'
+	},
+	external_node_types: { 'fixed-wg': 'wireguard' },
+	groups: [
+		{ tag: 'welen', nodes: ['welen-a', 'welen-b'], fallback: 'welen-fb' },
+		{ tag: 'happeny', nodes: ['happeny-a', 'happeny-b'], fallback: 'happeny-fb' }
+	]
+};
+assert(
+	resolveActiveNode(multi_plan.groups[0], { welen: { now: 'welen-fb' }, 'welen-fb': { now: 'welen-a' } }) === 'welen-a',
+	'resolveActiveNode unwraps group.fallback to member node'
+);
+assert(
+	resolveActiveNode(multi_plan.groups[0], { welen: { now: 'welen-fb' } }) === null,
+	'resolveActiveNode returns null when fallback has no active member'
+);
+assert(
+	resolveRemoteAttributionTarget(multi_plan, {
+		welen: { now: 'welen-a' },
+		happeny: { now: 'happeny-a' }
+	}) === 'welen-a',
+	'Multi-group anytls + socks attributes remote: error to unique active anytls node'
+);
+assert(
+	resolveRemoteAttributionTarget(multi_plan, {
+		welen: { now: 'welen-fb' },
+		'welen-fb': { now: 'welen-a' },
+		happeny: { now: 'happeny-fb' },
+		'happeny-fb': { now: 'happeny-b' }
+	}) === 'welen-a',
+	'Multi-group fallback unwrapping resolves unique active anytls node'
+);
+assert(
+	resolveRemoteAttributionTarget({
+		...multi_plan,
+		node_types: { ...multi_plan.node_types, 'happeny-a': 'anytls' }
+	}, {
+		welen: { now: 'welen-a' },
+		happeny: { now: 'happeny-a' }
+	}) === null,
+	'Two active anytls nodes across smart groups stay null to avoid misattribution'
+);
+assert(
+	resolveRemoteAttributionTarget({
+		...multi_plan,
+		node_types: { ...multi_plan.node_types, 'happeny-a': 'anytls' }
+	}, {
+		welen: { now: 'welen-a' },
+		happeny: { now: 'happeny-fb' }
+	}) === null,
+	'Unresolved group containing anytls candidates prevents ambiguous attribution'
+);
+assert(
+	resolveRemoteAttributionTarget(multi_plan, {
+		welen: { now: 'welen-a' },
+		happeny: { now: 'happeny-fb' }
+	}) === 'welen-a',
+	'Unresolved non-anytls group does not block unique active anytls attribution'
+);
+assert(
+	resolveRemoteAttributionTarget({
+		...multi_plan,
+		external_node_types: { 'fixed-anytls': 'anytls' }
+	}, {
+		welen: { now: 'welen-a' },
+		happeny: { now: 'happeny-a' }
+	}) === null,
+	'Non-smart external anytls outbound blocks ambiguous remote: attribution'
+);
+assert(
+	resolveRemoteAttributionTarget({
+		...multi_plan,
+		external_node_types: { 'welen-a': 'anytls' }
+	}, {
+		welen: { now: 'welen-a' },
+		happeny: { now: 'happeny-a' }
+	}) === 'welen-a',
+	'External reference to the exact same active anytls node is not ambiguous'
+);
+assert(
+	resolveRemoteAttributionTarget({
+		probe_tag: 'probe',
+		node_types: { 'happeny-a': 'socks', 'happeny-b': 'wireguard' },
+		external_node_types: {},
+		groups: [{ tag: 'happeny', nodes: ['happeny-a', 'happeny-b'], fallback: 'happeny-fb' }]
+	}, {
+		happeny: { now: 'happeny-a' }
+	}) === null,
+	'Single active non-anytls node with node_types is never blamed for remote: error'
+);
+/* Legacy smart.json without node_types keeps single-active-node fallback + fallback unwrap. */
+const legacy_plan = {
+	probe_tag: 'probe',
+	groups: [
+		{ tag: 'main-out', nodes: ['n1', 'n2'], fallback: 'fb' }
+	]
+};
+assert(
+	resolveRemoteAttributionTarget(legacy_plan, { 'main-out': { now: 'fb' }, fb: { now: 'n1' } }) === 'n1',
+	'Legacy plan without node_types attributes single unwrapped active node'
+);
+assert(
+	resolveRemoteAttributionTarget({
+		probe_tag: 'probe',
+		groups: [
+			{ tag: 'g1', nodes: ['n1'], fallback: 'fb1' },
+			{ tag: 'g2', nodes: ['n2'], fallback: 'fb2' }
+		]
+	}, { g1: { now: 'n1' }, g2: { now: 'n2' } }) === null,
+	'Legacy plan without node_types keeps null across multiple distinct active nodes'
 );
 
 print('Smart selection scoring and switching passed\n');

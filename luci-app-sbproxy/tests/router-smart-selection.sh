@@ -78,14 +78,61 @@ cfg set sbproxy.config.dashboard_secret=dashboard-secret
 cfg set sbproxy.config.dashboard_enabled=0
 cfg commit sbproxy
 render dashboard-off
+# Multi-group mixed protocols (anytls + socks/wireguard) plus external non-smart node.
+cfg set sbproxy.at1=node
+cfg set sbproxy.at1.type=anytls
+cfg set sbproxy.at1.label='at-1'
+cfg set sbproxy.at1.address=192.0.2.10
+cfg set sbproxy.at1.port=443
+cfg set sbproxy.at1.password='secret1'
+cfg set sbproxy.at1.tls=1
+cfg set sbproxy.at2=node
+cfg set sbproxy.at2.type=anytls
+cfg set sbproxy.at2.label='at-2'
+cfg set sbproxy.at2.address=192.0.2.11
+cfg set sbproxy.at2.port=443
+cfg set sbproxy.at2.password='secret2'
+cfg set sbproxy.at2.tls=1
+cfg set sbproxy.at_ext=node
+cfg set sbproxy.at_ext.type=anytls
+cfg set sbproxy.at_ext.label='at-ext'
+cfg set sbproxy.at_ext.address=192.0.2.12
+cfg set sbproxy.at_ext.port=443
+cfg set sbproxy.at_ext.password='secret3'
+cfg set sbproxy.at_ext.tls=1
+cfg set sbproxy.welen=routing_node
+cfg set sbproxy.welen.enabled=1
+cfg set sbproxy.welen.label='welen'
+cfg set sbproxy.welen.node=urltest
+cfg set sbproxy.welen.urltest_smart=1
+cfg add_list sbproxy.welen.urltest_nodes=at1
+cfg add_list sbproxy.welen.urltest_nodes=at2
+cfg set sbproxy.happeny=routing_node
+cfg set sbproxy.happeny.enabled=1
+cfg set sbproxy.happeny.label='happeny'
+cfg set sbproxy.happeny.node=urltest
+cfg set sbproxy.happeny.urltest_smart=1
+cfg add_list sbproxy.happeny.urltest_nodes=a
+cfg add_list sbproxy.happeny.urltest_nodes=b
+cfg set sbproxy.routing.default_outbound=welen
+cfg commit sbproxy
+render multi-proto
+cfg set sbproxy.ext_anytls=routing_node
+cfg set sbproxy.ext_anytls.enabled=1
+cfg set sbproxy.ext_anytls.label='ext-anytls'
+cfg set sbproxy.ext_anytls.node=at_ext
+cfg commit sbproxy
+render multi-proto-ext
 [ -z "$created_index" ] || rm -f "$dashboard_index"
 ucode -L "$SCRIPTS" "$ROOT/tests/smart-score.uc"
 ucode "$ROOT/tests/check-smart-config.uc" "$TMP/main.json" "$TMP/custom.json" "$TMP/ordinary.json" \
  "$TMP/dashboard.json" "$TMP/yacd-fixed.json" "$TMP/metacubexd-fixed.json" "$TMP/native-fixed.json" \
- "$TMP/unconfigured-secret.json" "$TMP/dashboard-off.json"
+ "$TMP/unconfigured-secret.json" "$TMP/dashboard-off.json" "$TMP/multi-proto.json" "$TMP/multi-proto-ext.json"
 if [ -n "${SING_BOX:-}" ]; then
  "$SING_BOX" check -c "$TMP/main.json"
  "$SING_BOX" check -c "$TMP/custom.json"
  "$SING_BOX" check -c "$TMP/ordinary.json"
  "$SING_BOX" check -c "$TMP/dashboard.json"
+ "$SING_BOX" check -c "$TMP/multi-proto.json"
+ "$SING_BOX" check -c "$TMP/multi-proto-ext.json"
 fi
