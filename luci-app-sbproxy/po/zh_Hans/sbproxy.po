@@ -1166,8 +1166,9 @@ msgstr "域名正则表达式"
 msgid "Domain resolver"
 msgstr "域名解析器"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:745
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1423
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:752
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1430
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1606
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:916
 msgid "Domain strategy"
 msgstr "域名解析策略"
@@ -1834,8 +1835,13 @@ msgid "IPv4 addresses in this option are forced to use global proxy routing."
 msgstr "该选项中的 IPv4 地址将强制走全局代理。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy.js:27
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1609
 msgid "IPv4 only"
 msgstr "仅 IPv4"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:502
+msgid "IPv4-only DNS for proxied domains"
+msgstr "代理域名仅 IPv4 解析"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:697
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:999
@@ -3340,9 +3346,26 @@ msgstr "正在重启 SBProxy，网络可能短暂中断…"
 msgid "Restoring the configuration..."
 msgstr "正在恢复配置…"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1607
+msgid ""
+"Restrict matched DNS queries to IPv4 or IPv6 by returning an empty NOERROR "
+"response for the excluded address and HTTPS (type 65) queries."
+msgstr ""
+"通过为排除的地址类型和 HTTPS（Type 65）查询返回空 NOERROR 响应，将匹配的 "
+"DNS 查询限制为仅 IPv4 或仅 IPv6。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:330
 msgid "Result unconfirmed"
 msgstr "结果未确认"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:503
+msgid ""
+"Return empty NOERROR responses for AAAA and HTTPS (type 65) queries on "
+"proxied domains while keeping IPv6 for mainland and direct domains. "
+"Recommended when proxy nodes only support IPv4 egress."
+msgstr ""
+"对代理域名的 AAAA 与 HTTPS（Type 65）查询返回空 NOERROR 响应，同时保留国内与"
+"直连域名的 IPv6 解析。当代理节点仅支持 IPv4 出站时建议启用。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:909
 msgid "Reuse address"

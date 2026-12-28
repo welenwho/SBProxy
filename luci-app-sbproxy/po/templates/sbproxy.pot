@@ -1133,8 +1133,9 @@ msgstr ""
 msgid "Domain resolver"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:745
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1423
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:752
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1430
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1606
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:916
 msgid "Domain strategy"
 msgstr ""
@@ -1786,7 +1787,12 @@ msgid "IPv4 addresses in this option are forced to use global proxy routing."
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy.js:27
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1609
 msgid "IPv4 only"
+msgstr ""
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:502
+msgid "IPv4-only DNS for proxied domains"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:697
@@ -3272,8 +3278,21 @@ msgstr ""
 msgid "Restoring the configuration..."
 msgstr ""
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1607
+msgid ""
+"Restrict matched DNS queries to IPv4 or IPv6 by returning an empty NOERROR "
+"response for the excluded address and HTTPS (type 65) queries."
+msgstr ""
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:330
 msgid "Result unconfirmed"
+msgstr ""
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:503
+msgid ""
+"Return empty NOERROR responses for AAAA and HTTPS (type 65) queries on "
+"proxied domains while keeping IPv6 for mainland and direct domains. "
+"Recommended when proxy nodes only support IPv4 egress."
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:909

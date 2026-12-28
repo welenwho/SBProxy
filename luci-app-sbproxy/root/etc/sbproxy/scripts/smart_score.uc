@@ -27,7 +27,8 @@ export function observe(previous, delays, now) {
 };
 
 /* Real outbound failures are independent of the HTTPS probe. One cycle of
- * repeated dial or handshake timeouts counts as one session failure. */
+ * repeated dial, handshake timeout, or remote/network unreachable errors counts
+ * as one session failure. */
 export function observeSession(previous, failed, now) {
 	const old = previous || {};
 	const count = old.session_failures || 0;
@@ -38,8 +39,150 @@ export function observeSession(previous, failed, now) {
 	};
 };
 
+const SESSION_ERROR = /context deadline exceeded|i\/o timeout|connection timed out|handshake timeout|network is unreachable|network unreachable|host is unreachable|host unreachable|no route to host/i;
+const NON_NODE_OUTBOUNDS = ['direct', 'block', 'dns', 'selector', 'urltest'];
+
+function rememberConn(tracker, conn_id) {
+	if (!conn_id || conn_id in tracker.conn_seen) return;
+	tracker.conn_seen[conn_id] = true;
+	push(tracker.conn_order, conn_id);
+	while (length(tracker.conn_order) > 512) {
+		const oldest = shift(tracker.conn_order);
+		delete tracker.conn_seen[oldest];
+		delete tracker.conn_outbound[oldest];
+		delete tracker.conn_outbound_type[oldest];
+		delete tracker.conn_inbound[oldest];
+		delete tracker.conn_probe[oldest];
+	}
+}
+
+export function createSessionLogState() {
+	return {
+		pending_node: null,
+		pending_type: null,
+		conn_seen: {},
+		conn_outbound: {},
+		conn_outbound_type: {},
+		conn_inbound: {},
+		conn_probe: {},
+		conn_order: []
+	};
+};
+
+/* Parse one sing-box log line and return the local proxy node tag if the line
+ * reports a real user-session outbound failure, or null otherwise. */
+export function consumeSessionLogLine(tracker, line, options) {
+	if (type(line) !== 'string' || !length(line)) return null;
+	const probe_inbound = options?.probe_inbound || 'sbproxy-smart-probe-in';
+	const active_node = options?.active_node || null;
+	const speed_probed_nodes = options?.speed_probed_nodes || {};
+
+	const level_match = match(line, /(^|[ \t])(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)[ \t]/);
+	const level = level_match ? level_match[2] : null;
+	const conn_match = match(line, /\[([0-9]+)[ \t]+[^\]]+\]/);
+	const conn_id = conn_match ? conn_match[1] : null;
+
+	/* Text after "remote: " is forwarded from the remote proxy server (e.g.
+	 * AnyTLS), so any outbound[...] tag there belongs to the remote server,
+	 * not to a local sing-box outbound. */
+	const remote_idx = index(line, 'remote: ');
+	const is_remote_error = remote_idx >= 0;
+	const local_part = is_remote_error ? substr(line, 0, remote_idx) : line;
+
+	const inbound_match = match(local_part, /inbound\/[A-Za-z0-9_-]+\[([^\]]+)\]/);
+	const has_inbound = !!inbound_match || !!match(local_part, /inbound\//);
+	const is_probe_inbound = inbound_match ? inbound_match[1] === probe_inbound : false;
+
+	const outbound_match = match(local_part, /outbound\/([A-Za-z0-9_-]+)\[([^\]]+)\]/);
+	const local_outbound_type = outbound_match ? outbound_match[1] : null;
+	const local_outbound_tag = outbound_match ? outbound_match[2] : null;
+
+	if (conn_id) {
+		rememberConn(tracker, conn_id);
+		if (is_probe_inbound)
+			tracker.conn_probe[conn_id] = true;
+		else if (has_inbound)
+			tracker.conn_inbound[conn_id] = true;
+		if (local_outbound_tag) {
+			tracker.conn_outbound[conn_id] = local_outbound_tag;
+			tracker.conn_outbound_type[conn_id] = local_outbound_type;
+		}
+	} else if (local_outbound_tag) {
+		tracker.pending_node = local_outbound_tag;
+		tracker.pending_type = local_outbound_type;
+	}
+
+	/* INFO/DEBUG/TRACE lines only supply connection context (local reject/block
+	 * rules also log at DEBUG). Only WARN/ERROR/FATAL lines count as failures. */
+	if (level && !(level in ['WARN', 'ERROR', 'FATAL']))
+		return null;
+	if (!match(line, SESSION_ERROR))
+		return null;
+	if (is_probe_inbound || (conn_id && tracker.conn_probe[conn_id]))
+		return null;
+	if (!is_remote_error && match(local_part, /(^|[^A-Za-z0-9_])(reject(ed)?|action:[ \t]*reject)([^A-Za-z0-9_]|$)/i))
+		return null;
+
+	const is_conn_open = !!match(local_part, /(^|[ \t])connection:[ \t]+(open (packet )?connection|listen packet connection)([ \t:]|$)/);
+	const is_conn_download = !!match(local_part, /(^|[ \t])connection:[ \t]+connection download closed:/);
+	const is_conn_upload = !!match(local_part, /(^|[ \t])connection:[ \t]+connection upload closed:/);
+	const is_user_inbound = has_inbound || (conn_id && !!tracker.conn_inbound[conn_id]);
+
+	let node = local_outbound_tag;
+	let outbound_type = local_outbound_type;
+	if (!node) {
+		if (conn_id) {
+			node = tracker.conn_outbound[conn_id] || null;
+			outbound_type = tracker.conn_outbound_type[conn_id] || null;
+		} else if (has_inbound) {
+			node = tracker.pending_node;
+			outbound_type = tracker.pending_type;
+		}
+	}
+
+	/* A client-side upload timeout without "remote: " or an explicit local
+	 * outbound tag reflects a LAN-side stall, not a proxy node failure. */
+	if (is_conn_upload && !is_remote_error && !local_outbound_tag)
+		return null;
+
+	if (node) {
+		if (outbound_type && outbound_type in NON_NODE_OUTBOUNDS)
+			return null;
+		const valid_session = is_user_inbound || is_conn_open ||
+			(is_conn_download && (is_remote_error || !!conn_id));
+		if (!valid_session)
+			return null;
+		if (speed_probed_nodes[node] && match(line, /speed\.cloudflare\.com:443/))
+			return null;
+		if (!conn_id) {
+			tracker.pending_node = null;
+			tracker.pending_type = null;
+		}
+		return node;
+	}
+
+	/* Unattributed remote-forwarded failure (e.g. AnyTLS at log_level=warn,
+	 * where no INFO inbound/outbound lines precede "connection download closed:
+	 * remote: ..."). Direct outbounds never wrap errors with "remote: ", and
+	 * delay probes never log through ConnectionManager. Attribute only when a
+	 * single active smart-group node is unambiguous and not a speed probe. */
+	if (is_remote_error && (is_conn_download || is_conn_upload || is_conn_open || is_user_inbound)) {
+		if (length(keys(speed_probed_nodes)) && match(line, /speed\.cloudflare\.com:443/))
+			return null;
+		if (active_node)
+			return active_node;
+	}
+
+	return null;
+};
+
 const UNAVAILABLE = 1000000000;
 const SPEED_FRESH = 3600;
+
+function sessionFailed(sample, now) {
+	return !!(sample && sample.session_at != null && now - sample.session_at <= 180 &&
+		sample.session_failures >= 2);
+}
 
 function base(sample) {
 	return sample.latency + sample.jitter * 0.25 + sample.loss * 3000;
@@ -57,7 +200,8 @@ function downloaded(sample, now) {
 }
 
 export function score(sample, now) {
-	if (!sample || !sample.healthy || now - sample.checked > 180) return UNAVAILABLE;
+	if (!sample || !sample.healthy || now - sample.checked > 180 || sessionFailed(sample, now))
+		return UNAVAILABLE;
 	const bandwidth = sample.speed > 0 && sample.speed_checked != null &&
 		now - sample.speed_checked < SPEED_FRESH ? penalty(sample.speed) : 0;
 	return base(sample) + bandwidth;
@@ -135,11 +279,11 @@ export function decide(state, samples, nodes, current, now) {
 	}
 	const active = samples[current];
 	/* Never treat stale/unprobed state as proof of failure. A fresh real
-	 * session timeout is proof even when the lightweight probe still passes. */
+	 * session timeout or unreachable error is proof even when the lightweight
+	 * probe still passes. */
 	const failed = active && (
 		(now - active.checked <= 180 && active.failures >= 2) ||
-		(active.session_at != null && now - active.session_at <= 180 &&
-			active.session_failures >= 2)
+		sessionFailed(active, now)
 	);
 	const bootstrap = current === state.fallback;
 	const current_score = score(active, now);

@@ -57,6 +57,11 @@ for (const mode of ['disabled', 'bypass_mainland_china', 'custom', 'global']) {
     assert.deepEqual(fields.filter(f => f.tab === 'dashboard' && visible(f, dashboardOff)).map(f => f.name), ['dashboard_enabled']);
   }
   if (mode === 'custom') assert(!shown.some(f => f.name.startsWith('main_urltest_')));
+  const proxyIpv4 = fields.find(f => f.name === 'proxy_dns_ipv4_only');
+  assert(proxyIpv4, 'proxy_dns_ipv4_only field missing');
+  assert.equal(proxyIpv4.retain, true);
+  assert.equal(visible(proxyIpv4, state), mode === 'bypass_mainland_china' || mode === 'global');
+  assert.equal(visible(proxyIpv4, { ...state, ipv6_support: '0' }), false);
 }
 const portHelpers = client.slice(client.indexOf('function normalizeExtraPorts('), client.indexOf('const callIngressStatus'));
 const extraWrites = [];

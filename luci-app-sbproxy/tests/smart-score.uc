@@ -1,5 +1,8 @@
 'use strict';
-import { observe, observeSession, observeSpeed, recordSpeeds, speedCandidates, score, eligibleNodes, decide } from 'smart_score';
+import {
+	observe, observeSession, createSessionLogState, consumeSessionLogLine,
+	observeSpeed, recordSpeeds, speedCandidates, score, eligibleNodes, decide
+} from 'smart_score';
 function assert(ok, message) { if (!ok) die(message); }
 function close(value, expected) { return value > expected - 0.001 && value < expected + 0.001; }
 const now = 10000;
@@ -105,4 +108,143 @@ assert(decide(state, { slow: probed, fast }, ['fast', 'slow'], 'slow', now + 70)
 probed = observeSession(probed, false, now + 80);
 assert(probed.session_failures === 0, 'A clean cycle clears session failures');
 assert(!decide({ fallback: 'fallback', switched: now - 10 }, { slow: {...probed, session_failures: 2, session_at: now - 181}, fast }, ['fast', 'slow'], 'slow', now), 'Stale session failure is not proof');
+
+/* Fastest active node with passing probes + fresh speed must still fail over
+ * once real sessions fail repeatedly (e.g. network is unreachable). */
+let fast_failing = {...observe(null, [40, 45, 50], now), speed: 20 * 1048576, speed_checked: now};
+fast_failing = observeSession(fast_failing, true, now);
+fast_failing = observeSession(fast_failing, true, now + 10);
+let unmeasured_backup = observe(null, [180, 190, 200], now + 10);
+const fail_samples = { fast: fast_failing, backup: unmeasured_backup };
+assert(score(fast_failing, now + 10) === 1000000000, 'Repeated session failures mark node unavailable');
+const fail_eligible = eligibleNodes(fail_samples, ['fast', 'backup'], now + 10);
+assert(index(fail_eligible, 'backup') >= 0, 'Session-failed measured node must not exclude healthy unmeasured backups');
+state = { fallback: 'fallback', switched: now - 5 };
+assert(decide(state, fail_samples, fail_eligible, 'fast', now + 10) === 'backup',
+	'Fastest active node with repeated session failures switches to healthy backup');
+
+/* Session log parsing: local dial unreachable, remote AnyTLS errors, and false-positive guards. */
+let log = createSessionLogState();
+assert(
+	consumeSessionLogLine(log,
+		'+0800 2026-12-28 15:00:01 ERROR [1001 4ms] connection: open connection to [2001:4860:4860::8888]:443 using outbound/hysteria2[node-a]: dial tcp [2001:4860:4860::8888]:443: connect: network is unreachable',
+		{ active_node: 'node-b' }) === 'node-a',
+	'Local dial network is unreachable attributes to explicit local outbound tag'
+);
+assert(
+	consumeSessionLogLine(log,
+		'+0800 2026-12-28 15:00:02 ERROR [1002 4ms] connection: open connection to 198.51.100.1:443 using outbound/vless[node-a]: dial tcp 198.51.100.1:443: connect: host is unreachable',
+		{}) === 'node-a',
+	'host is unreachable matched'
+);
+assert(
+	consumeSessionLogLine(log,
+		'+0800 2026-12-28 15:00:03 ERROR [1003 4ms] connection: open packet connection to [2001:4860::1]:443 using outbound/tuic[node-a]: dial udp: connect: no route to host',
+		{}) === 'node-a',
+	'no route to host matched on packet connection'
+);
+assert(
+	consumeSessionLogLine(log,
+		'+0800 2026-12-28 15:00:04 ERROR [1004 4ms] connection: open connection to [2001:4860::1]:443 using outbound/socks[node-a]: socks5: network unreachable',
+		{}) === 'node-a',
+	'SOCKS5 network unreachable matched'
+);
+assert(
+	consumeSessionLogLine(log,
+		'+0800 2026-12-28 15:00:05 ERROR [1005 4ms] connection: open connection to [2001:4860::1]:443 using outbound/socks[node-a]: socks5: host unreachable',
+		{}) === 'node-a',
+	'SOCKS5 host unreachable matched'
+);
+
+/* Real 192.168.4.1 warn-level AnyTLS remote error: remote outbound/direct[sbp-node-direct]
+ * must not be treated as local outbound; attributes to unambiguous active node only. */
+const real_anytls_warn = 'ERROR [3413323728 174ms] connection: connection download closed: remote: open connection to [2001:4860:482c:e00::]:443 using outbound/direct[sbp-node-direct]: dial tcp [2001:4860:482c:e00::]:443: connect: network is unreachable';
+assert(
+	consumeSessionLogLine(log, real_anytls_warn, { active_node: 'node-a' }) === 'node-a',
+	'Real warn-level AnyTLS remote unreachable attributes to single unambiguous active node'
+);
+assert(
+	consumeSessionLogLine(log, real_anytls_warn, { active_node: null }) === null,
+	'Ambiguous multi-group warn-level remote error does not falsely blame a node'
+);
+
+/* At info level, conn_id correlates remote AnyTLS error directly to exact local outbound
+ * even when active_node is null or differs (e.g. fixed non-smart routing node). */
+assert(consumeSessionLogLine(log, 'INFO [3413323729 0ms] inbound/tun[tun-in]: inbound connection from 192.168.4.10:50000', {}) === null, 'INFO inbound updates context only');
+assert(consumeSessionLogLine(log, 'INFO [3413323729 0ms] outbound/anytls[node-fixed]: outbound connection to [2001:4860:482c:e00::]:443', {}) === null, 'INFO outbound updates context only');
+assert(
+	consumeSessionLogLine(log,
+		'ERROR [3413323729 174ms] connection: connection download closed: remote: open connection to [2001:4860:482c:e00::]:443 using outbound/direct[sbp-node-direct]: dial tcp [2001:4860:482c:e00::]:443: connect: network is unreachable',
+		{ active_node: 'node-a' }) === 'node-fixed',
+	'INFO conn_id correlation overrides active_node fallback'
+);
+
+/* Anti-false-positive checks: local direct, reject/block, client disconnect, probes, cross-conn. */
+assert(
+	consumeSessionLogLine(log,
+		'ERROR [2001 2ms] connection: open connection to [2001:db8::1]:443 using outbound/direct[direct-out]: dial tcp [2001:db8::1]:443: connect: network is unreachable',
+		{ active_node: 'node-a' }) === null,
+	'Local direct-out unreachable must be ignored'
+);
+assert(
+	consumeSessionLogLine(log,
+		'ERROR [2002 20s] connection: connection download closed: read tcp 1.2.3.4:443: i/o timeout',
+		{ active_node: 'node-a' }) === null,
+	'Unattributed non-remote download timeout must not blame active node'
+);
+assert(consumeSessionLogLine(log, 'INFO [2003 0ms] inbound/tun[tun-in]: inbound connection from 192.168.4.10:50001', {}) === null, 'INFO direct inbound');
+assert(consumeSessionLogLine(log, 'INFO [2003 0ms] outbound/direct[direct-out]: outbound connection to [2001:db8::1]:443', {}) === null, 'INFO direct outbound');
+assert(
+	consumeSessionLogLine(log, 'ERROR [2003 2ms] connection: connection download closed: connect: network is unreachable', { active_node: 'node-a' }) === null,
+	'Direct-out mid-stream unreachable at info level must be ignored'
+);
+assert(
+	consumeSessionLogLine(log, 'DEBUG [2004 0ms] router: connection closed: rejected', { active_node: 'node-a' }) === null,
+	'Local reject debug log must be ignored'
+);
+assert(
+	consumeSessionLogLine(log, 'ERROR [2005 0ms] inbound/tun[tun-in]: outbound/block[block-out]: rejected: network is unreachable', { active_node: 'node-a' }) === null,
+	'Local block outbound must be ignored'
+);
+assert(
+	consumeSessionLogLine(log, 'ERROR [2006 1s] connection: connection upload closed: read tcp 192.168.4.1:5330->192.168.4.10:51234: connection reset by peer', { active_node: 'node-a' }) === null,
+	'Client connection reset must be ignored'
+);
+assert(
+	consumeSessionLogLine(log, 'ERROR [2007 1s] connection: connection download closed: write tcp 192.168.4.1:5330->192.168.4.10:51234: broken pipe', { active_node: 'node-a' }) === null,
+	'Client broken pipe must be ignored'
+);
+assert(
+	consumeSessionLogLine(log, 'ERROR [2008 30s] connection: connection upload closed: read tcp 192.168.4.1:5330->192.168.4.10:51234: i/o timeout', { active_node: 'node-a' }) === null,
+	'Client-side upload timeout without remote: must be ignored'
+);
+assert(
+	consumeSessionLogLine(log, 'ERROR [2009 2.0s] outbound/vless[node-a]: dial tcp 192.0.2.2:443: network is unreachable', { active_node: 'node-a' }) === null,
+	'Unrouted delay probe unreachable must be ignored'
+);
+assert(consumeSessionLogLine(log, 'INFO [2010 0ms] inbound/mixed[sbproxy-smart-probe-in]: inbound connection from 127.0.0.1:41829', {}) === null, 'Probe inbound tracked');
+assert(
+	consumeSessionLogLine(log,
+		'ERROR [2010 4ms] connection: open connection to speed.cloudflare.com:443 using outbound/socks[node-a]: dial tcp: connect: network is unreachable',
+		{ active_node: 'node-a' }) === null,
+	'Probe inbound connection error must be ignored'
+);
+assert(
+	consumeSessionLogLine(log,
+		'ERROR [2011 4ms] connection: open connection to speed.cloudflare.com:443 using outbound/socks[node-a]: dial tcp: connect: network is unreachable',
+		{ active_node: 'node-a', speed_probed_nodes: { 'node-a': true } }) === null,
+	'Warn-level speed probe failure for speed-probed node must be ignored'
+);
+assert(
+	consumeSessionLogLine(log,
+		'ERROR [2012 4ms] connection: connection download closed: remote: open connection to speed.cloudflare.com:443 using outbound/direct[sbp]: connect: network is unreachable',
+		{ active_node: 'node-a', speed_probed_nodes: { 'node-a': true } }) === null,
+	'Warn-level remote speed probe failure must be ignored'
+);
+assert(consumeSessionLogLine(log, 'INFO [2013 0ms] outbound/vless[node-a]: outbound connection to a.example:443', {}) === null, 'Conn 2013 outbound');
+assert(
+	consumeSessionLogLine(log, 'ERROR [2014 2ms] connection: connection download closed: connect: network is unreachable', { active_node: 'node-a' }) === null,
+	'Different conn_id must not inherit previous connection outbound'
+);
+
 print('Smart selection scoring and switching passed\n');

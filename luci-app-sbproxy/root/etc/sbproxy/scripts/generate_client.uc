@@ -106,6 +106,9 @@ const dns_port = uci.get(uciconfig, uciinfra, 'dns_port') || '5333';
 const ntp_server = uci.get(uciconfig, uciinfra, 'ntp_server') || 'time.apple.com';
 
 const ipv6_support = uci.get(uciconfig, ucimain, 'ipv6_support') || '0';
+const proxy_dns_ipv4_only = ipv6_support === '1' &&
+      routing_mode in ['bypass_mainland_china', 'global'] &&
+      uci.get(uciconfig, ucimain, 'proxy_dns_ipv4_only') === '1';
 
 let main_node, default_outbound, default_outbound_dns,
     domain_strategy, dns_server, china_dns_server, dns_default_strategy,
@@ -527,15 +530,108 @@ function add_mainland_rule_sets(rule_sets) {
 }
 
 function parse_dnsquery(strquery) {
-	if (type(strquery) !== 'array' || isEmpty(strquery))
+	const items = normalizeList(strquery);
+	if (isEmpty(items))
 		return null;
 
 	let querys = [];
-	for (let i in strquery)
+	for (let i in items)
 		isnan(int(i)) ? push(querys, i) : push(querys, int(i));
 
 	return querys;
 
+}
+
+function canonical_dns_query_type(qtype) {
+	if (type(qtype) === 'int')
+		return qtype;
+	const upper = uc(trim('' + qtype));
+	if (upper === 'A') return 1;
+	if (upper === 'AAAA') return 28;
+	if (upper === 'SVCB') return 64;
+	if (upper === 'HTTPS') return 65;
+	if (match(upper, /^[0-9]+$/)) return int(upper);
+	return upper;
+}
+
+function dns_strategy_blocked_types(strategy) {
+	if (strategy === 'ipv4_only')
+		return [
+			{ name: 'AAAA', code: 28, ip_version: 6 },
+			{ name: 'HTTPS', code: 65, ip_version: 0 }
+		];
+	if (strategy === 'ipv6_only')
+		return [
+			{ name: 'A', code: 1, ip_version: 4 },
+			{ name: 'HTTPS', code: 65, ip_version: 0 }
+		];
+	return [];
+}
+
+/* Translate per-rule ipv4_only/ipv6_only into sing-box 1.14+ native
+ * query_type + predefined NOERROR rules. Legacy dns.rules[].strategy is
+ * deprecated in 1.14.0 and rejected when combined with evaluate, match_response,
+ * query_type, ip_version or disable_optimistic_cache. */
+function split_dns_rule_strategy(rule_match, strategy) {
+	const specs = dns_strategy_blocked_types(strategy);
+	if (!length(specs))
+		return { block_rule: null, main_match: rule_match };
+
+	if (rule_match.invert)
+		return {
+			block_rule: {
+				type: 'logical',
+				mode: 'and',
+				rules: [
+					{ query_type: map(specs, (s) => s.name) },
+					rule_match
+				],
+				action: 'predefined',
+				rcode: 'NOERROR'
+			},
+			main_match: rule_match
+		};
+
+	/* In sing-box 1.14+, ip_version 4 only matches A, ip_version 6 only matches
+	 * AAAA, and HTTPS (65) has IPVersion 0 so it matches neither. */
+	const ip_ver = rule_match.ip_version;
+	const applicable_specs = ip_ver ?
+		filter(specs, (s) => s.ip_version === ip_ver) : specs;
+	if (!length(applicable_specs))
+		return { block_rule: null, main_match: rule_match };
+
+	const blocked_codes = map(applicable_specs, (s) => s.code);
+	const existing_qtypes = rule_match.query_type;
+	if (isEmpty(existing_qtypes))
+		return {
+			block_rule: {
+				...rule_match,
+				query_type: map(applicable_specs, (s) => s.name),
+				action: 'predefined',
+				rcode: 'NOERROR'
+			},
+			main_match: rule_match
+		};
+
+	let blocked_qtypes = [], remaining_qtypes = [];
+	for (let qtype in existing_qtypes) {
+		if (index(blocked_codes, canonical_dns_query_type(qtype)) >= 0)
+			push(blocked_qtypes, qtype);
+		else
+			push(remaining_qtypes, qtype);
+	}
+	if (!length(blocked_qtypes))
+		return { block_rule: null, main_match: rule_match };
+
+	return {
+		block_rule: {
+			...rule_match,
+			query_type: blocked_qtypes,
+			action: 'predefined',
+			rcode: 'NOERROR'
+		},
+		main_match: length(remaining_qtypes) ? { ...rule_match, query_type: remaining_qtypes } : null
+	};
 }
 
 function render_dns_rule_match(cfg) {
@@ -840,9 +936,19 @@ if (length(domain_groups)) {
 				server = 'diversion-' + group.id + '-dns';
 				group_resolvers[outbound] = server;
 				push(config.dns.servers, {
-					tag: server, domain_resolver: 'default-dns', detour: outbound,
+					tag: server,
+					domain_resolver: proxy_dns_ipv4_only ? {
+						server: 'default-dns',
+						strategy: 'ipv4_only'
+					} : 'default-dns',
+					detour: outbound,
 					...parseDnsServerAddress(dns_server, 'tcp')
 				});
+			}
+			if (proxy_dns_ipv4_only) {
+				const split_group = split_dns_rule_strategy(group.dns_match, 'ipv4_only');
+				if (split_group.block_rule)
+					push(config.dns.rules, split_group.block_rule);
 			}
 		}
 		push(config.dns.rules, { ...group.dns_match, action: 'route', server });
@@ -855,7 +961,7 @@ if (!isEmpty(main_node)) {
 		tag: 'main-dns',
 		domain_resolver: {
 			server: 'default-dns',
-			strategy: (ipv6_support !== '1') ? 'ipv4_only' : null
+			strategy: (ipv6_support !== '1' || proxy_dns_ipv4_only) ? 'ipv4_only' : null
 		},
 		detour: 'main-out',
 		...parseDnsServerAddress(dns_server, 'tcp')
@@ -873,7 +979,7 @@ if (!isEmpty(main_node)) {
 	if (length(proxy_domain_list))
 		push(config.dns.rules, {
 			rule_set: 'proxy-domain',
-			query_type: [64, 65],
+			query_type: proxy_dns_ipv4_only ? [64] : [64, 65],
 			action: 'reject'
 		});
 
@@ -888,18 +994,32 @@ if (!isEmpty(main_node)) {
 			...parseDnsServerAddress(china_dns_server)
 		});
 
-		if (length(proxy_domain_list))
+		if (length(proxy_domain_list)) {
+			if (proxy_dns_ipv4_only)
+				push(config.dns.rules, {
+					rule_set: 'proxy-domain',
+					query_type: ['AAAA', 'HTTPS'],
+					action: 'predefined',
+					rcode: 'NOERROR'
+				});
 			push(config.dns.rules, {
 				rule_set: 'proxy-domain',
 				action: 'route',
 				server: 'main-dns'
 			});
+		}
 
 		push(config.dns.rules, {
 			rule_set: 'geosite-cn',
 			action: 'route',
 			server: 'china-dns'
 		});
+		if (proxy_dns_ipv4_only)
+			push(config.dns.rules, {
+				query_type: ['HTTPS'],
+				action: 'predefined',
+				rcode: 'NOERROR'
+			});
 		push(config.dns.rules, {
 			action: 'evaluate',
 			server: 'main-dns'
@@ -910,6 +1030,12 @@ if (!isEmpty(main_node)) {
 			action: 'route',
 			server: 'china-dns'
 		});
+		if (proxy_dns_ipv4_only)
+			push(config.dns.rules, {
+				query_type: ['AAAA'],
+				action: 'predefined',
+				rcode: 'NOERROR'
+			});
 		push(config.dns.rules, {
 			match_response: true,
 			action: 'respond'
@@ -917,6 +1043,12 @@ if (!isEmpty(main_node)) {
 		push(config.dns.rules, {
 			action: 'route',
 			server: 'china-dns'
+		});
+	} else if (routing_mode === 'global' && proxy_dns_ipv4_only) {
+		push(config.dns.rules, {
+			query_type: ['AAAA', 'HTTPS'],
+			action: 'predefined',
+			rcode: 'NOERROR'
 		});
 	}
 } else if (!isEmpty(default_outbound)) {
@@ -959,6 +1091,31 @@ if (!isEmpty(main_node)) {
 		const match_response = strToBool(cfg.match_response) ||
 			!isEmpty(cfg.ip_cidr) || strToBool(cfg.ip_is_private);
 		const match_fields = render_dns_rule_match(cfg);
+		const rule_match = {
+			...match_fields,
+			ip_cidr: cfg.ip_cidr,
+			ip_is_private: strToBool(cfg.ip_is_private),
+			rule_set: get_ruleset(cfg.rule_set),
+			rule_set_ip_cidr_match_source: strToBool(cfg.rule_set_ip_cidr_match_source),
+			match_response: match_response,
+			invert: strToBool(cfg.invert)
+		};
+		const strategy = (action in ['route', 'evaluate', 'route-options']) ?
+			cfg.domain_strategy : null;
+		const strategy_split = split_dns_rule_strategy(rule_match, strategy);
+
+		const route_options = (action in ['route', 'evaluate', 'route-options']) ? {
+			disable_cache: strToBool(cfg.dns_disable_cache),
+			disable_optimistic_cache: strToBool(cfg.dns_disable_optimistic_cache),
+			rewrite_ttl: strToInt(cfg.rewrite_ttl),
+			timeout: strToTime(cfg.dns_timeout),
+			client_subnet: cfg.client_subnet
+		} : {};
+		const emit_main = !!strategy_split.main_match &&
+			(action !== 'route-options' || !isEmpty(removeBlankAttrs({ ...route_options })));
+
+		if (!strategy_split.block_rule && !emit_main)
+			return;
 
 		if (match_response)
 			push(config.dns.rules, {
@@ -967,29 +1124,26 @@ if (!isEmpty(main_node)) {
 				server: get_resolver(cfg.evaluate_server || dns_default_server)
 			});
 
-		push(config.dns.rules, {
-			...match_fields,
-			ip_cidr: cfg.ip_cidr,
-			ip_is_private: strToBool(cfg.ip_is_private),
-			rule_set: get_ruleset(cfg.rule_set),
-			rule_set_ip_cidr_match_source: strToBool(cfg.rule_set_ip_cidr_match_source),
-			match_response: match_response,
-			invert: strToBool(cfg.invert),
-			action: action,
-			server: (action in ['route', 'evaluate']) ? get_resolver(cfg.server) : null,
-			disable_cache: (action in ['route', 'evaluate', 'route-options']) ? strToBool(cfg.dns_disable_cache) : null,
-			disable_optimistic_cache: (action in ['route', 'evaluate', 'route-options']) ?
-				strToBool(cfg.dns_disable_optimistic_cache) : null,
-			rewrite_ttl: (action in ['route', 'evaluate', 'route-options']) ? strToInt(cfg.rewrite_ttl) : null,
-			timeout: (action in ['route', 'evaluate', 'route-options']) ? strToTime(cfg.dns_timeout) : null,
-			client_subnet: (action in ['route', 'evaluate', 'route-options']) ? cfg.client_subnet : null,
-			method: (action === 'reject') ? cfg.reject_method : null,
-			no_drop: (action === 'reject') ? strToBool(cfg.reject_no_drop) : null,
-			rcode: (action === 'predefined') ? cfg.predefined_rcode : null,
-			answer: (action === 'predefined') ? cfg.predefined_answer : null,
-			ns: (action === 'predefined') ? cfg.predefined_ns : null,
-			extra: (action === 'predefined') ? cfg.predefined_extra : null
-		});
+		if (strategy_split.block_rule)
+			push(config.dns.rules, strategy_split.block_rule);
+
+		if (emit_main)
+			push(config.dns.rules, {
+				...strategy_split.main_match,
+				action: action,
+				server: (action in ['route', 'evaluate']) ? get_resolver(cfg.server) : null,
+				disable_cache: route_options.disable_cache,
+				disable_optimistic_cache: route_options.disable_optimistic_cache,
+				rewrite_ttl: route_options.rewrite_ttl,
+				timeout: route_options.timeout,
+				client_subnet: route_options.client_subnet,
+				method: (action === 'reject') ? cfg.reject_method : null,
+				no_drop: (action === 'reject') ? strToBool(cfg.reject_no_drop) : null,
+				rcode: (action === 'predefined') ? cfg.predefined_rcode : null,
+				answer: (action === 'predefined') ? cfg.predefined_answer : null,
+				ns: (action === 'predefined') ? cfg.predefined_ns : null,
+				extra: (action === 'predefined') ? cfg.predefined_extra : null
+			});
 	});
 
 	if (isEmpty(config.dns.rules))

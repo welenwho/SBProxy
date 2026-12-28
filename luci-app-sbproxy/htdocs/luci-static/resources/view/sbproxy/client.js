@@ -499,6 +499,13 @@ return view.extend({
 		o.default = o.enabled;
 		o.rmempty = false;
 
+		o = s.taboption('routing', form.Flag, 'proxy_dns_ipv4_only', _('IPv4-only DNS for proxied domains'),
+			_('Return empty NOERROR responses for AAAA and HTTPS (type 65) queries on proxied domains while keeping IPv6 for mainland and direct domains. Recommended when proxy nodes only support IPv4 egress.'));
+		proxyModeDepends(o, { ipv6_support: '1' }, ['bypass_mainland_china', 'global']);
+		o.default = o.disabled;
+		o.retain = true;
+		o.rmempty = false;
+
 		o = s.taboption('dashboard', form.Flag, 'dashboard_enabled', _('Enable dashboard'));
 		proxyModeDepends(o);
 		o.default = '0';
@@ -1594,6 +1601,16 @@ return view.extend({
 			return this.super('load', section_id);
 		}
 		so.depends('match_response', '1');
+		so.modalonly = true;
+
+		so = ss.taboption('field_other', form.ListValue, 'domain_strategy', _('Domain strategy'),
+			_('Restrict matched DNS queries to IPv4 or IPv6 by returning an empty NOERROR response for the excluded address and HTTPS (type 65) queries.'));
+		so.value('', _('Default'));
+		so.value('ipv4_only', _('IPv4 only'));
+		so.value('ipv6_only', _('IPv6 only'));
+		so.depends('action', 'route');
+		so.depends('action', 'evaluate');
+		so.depends('action', 'route-options');
 		so.modalonly = true;
 
 		so = ss.taboption('field_other', form.Flag, 'dns_disable_cache', _('Disable DNS cache'),

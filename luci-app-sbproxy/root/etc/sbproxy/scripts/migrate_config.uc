@@ -282,6 +282,7 @@ migrateSectionOption('dns', 'optimistic', 'config', 'dns_optimistic');
 migrateSectionOption('dns', 'optimistic_timeout', 'config', 'dns_optimistic_timeout');
 migrateSectionOption('dns', 'cache_capacity', 'config', 'dns_cache_capacity');
 migrateSectionOption('dns', 'timeout', 'config', 'dns_timeout');
+setDefault('config', 'proxy_dns_ipv4_only', '0');
 setDefault('config', 'dns_disable_cache', '0');
 setDefault('config', 'dns_disable_cache_expire', '0');
 setDefault('config', 'dns_optimistic', '0');

@@ -3,7 +3,10 @@
 
 import { readfile, writefile, popen, open, stat } from 'fs';
 import { urlencode } from 'luci.http';
-import { observe, observeSession, eligibleNodes, speedCandidates, recordSpeeds, decide } from 'smart_score';
+import {
+	observe, observeSession, createSessionLogState, consumeSessionLogLine,
+	eligibleNodes, speedCandidates, recordSpeeds, decide
+} from 'smart_score';
 
 const plan_path = ARGV[0] || '/var/run/sbproxy/sing-box-c.json.smart.json';
 const plan = json(readfile(plan_path));
@@ -36,30 +39,31 @@ function api(path, data) {
 }
 function select(tag, node) { return api('/proxies/' + urlencode(tag), { name: node }); }
 const log_path = plan.log_path || '/var/run/sbproxy/sing-box-c.log';
+const probe_inbound = plan.probe_inbound || 'sbproxy-smart-probe-in';
 let log_offset = 0;
-let pending_node = null;
-const session_error = /context deadline exceeded|i\/o timeout|connection timed out|handshake timeout/;
-function sessionFailures(nodes, probes) {
+let log_state = createSessionLogState();
+let speed_probed_nodes = {};
+function sessionFailures(active_node) {
 	const failed = {};
 	const file = open(log_path, 'r');
 	if (!file) return failed;
 	const size = stat(log_path)?.size || 0;
-	if (log_offset > size) log_offset = 0;
+	if (log_offset > size) {
+		log_offset = 0;
+		log_state = createSessionLogState();
+	}
 	file.seek(log_offset);
 	let line;
+	/* Delay and bandwidth probes use the same outbounds. Ignore probe inbound
+	 * sessions and unrouted delay probes while attributing real user sessions. */
+	const options = { active_node, probe_inbound, speed_probed_nodes };
 	while ((line = file.read('line')) != null) {
-		const outbound = match(line, /outbound\/[A-Za-z0-9_-]+\[([^\]]+)\]/);
-		if (outbound) pending_node = outbound[1];
-		/* Delay and bandwidth probes use the same outbounds. Count only user
-		 * sessions, which sing-box logs with an inbound. */
-		if (!pending_node || !match(line, session_error) || !match(line, /inbound\//))
-			continue;
-		if (index(nodes, pending_node) >= 0 && index(probes, pending_node) < 0)
-			failed[pending_node] = true;
-		pending_node = null;
+		const node = consumeSessionLogLine(log_state, line, options);
+		if (node) failed[node] = true;
 	}
 	log_offset = file.tell();
 	file.close();
+	speed_probed_nodes = {};
 	return failed;
 }
 function probe(state, node) {
@@ -103,6 +107,16 @@ while (true) {
 	if (api_failures >= 6)
 		warn('Smart selection: Clash API is reachable again.\n');
 	api_failures = 0;
+	const active_candidates = [];
+	for (let group in plan.groups) {
+		const current = snapshot.proxies[group.tag]?.now;
+		if (current && index(group.nodes, current) >= 0 &&
+		    current !== group.fallback && current !== plan.probe_tag &&
+		    index(active_candidates, current) < 0)
+			push(active_candidates, current);
+	}
+	const unambiguous_active = length(active_candidates) === 1 ? active_candidates[0] : null;
+	const all_sessions = sessionFailures(unambiguous_active);
 	for (let group in plan.groups) {
 		const live = snapshot.proxies[group.tag];
 		if (!live) continue;
@@ -118,10 +132,11 @@ while (true) {
 		}
 		for (let node in batch)
 			probe(state, node);
-		const sessions = sessionFailures(group.nodes, [plan.probe_tag, group.fallback]);
+		const probes = [plan.probe_tag, group.fallback];
 		for (let node in group.nodes) {
-			if (!state.samples[node] && !sessions[node]) continue;
-			state.samples[node] = observeSession(state.samples[node], !!sessions[node], time());
+			const failed = !!all_sessions[node] && index(probes, node) < 0;
+			if (!state.samples[node] && !failed) continue;
+			state.samples[node] = observeSession(state.samples[node], failed, time());
 		}
 		const now = time();
 		if (group.bandwidth && now - state.bandwidth_at >= speed_interval) {
@@ -130,7 +145,10 @@ while (true) {
 			const results = {};
 			for (let node in speedCandidates(state.samples, group.nodes, current, now, 3)) {
 				if (time() - state.samples[node].checked > 120) probe(state, node);
-				if (state.samples[node].healthy) results[node] = speed(node) || 0;
+				if (state.samples[node].healthy) {
+					speed_probed_nodes[node] = true;
+					results[node] = speed(node) || 0;
+				}
 			}
 			/* Without any healthy candidate, retry on the next cycle. */
 			if (length(results)) {

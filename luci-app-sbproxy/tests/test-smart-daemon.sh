@@ -81,4 +81,40 @@ kill "$pid" 2>/dev/null || :
 wait "$pid" 2>/dev/null || :
 pid=''
 [ ! -s "$TMP/switches" ]
-echo 'Smart daemon integration passed: throughput selection, session log, private probing, API secret, API outage'
+
+# Real warn-level AnyTLS remote network unreachable + noise filtering:
+# only the active node accumulates session failures, not direct/probe/reset noise.
+cat > "$TMP/unreach-plan.json" <<'JSON'
+{"api_port":19090,"api_secret":"dash'secret","probe_port":19091,"probe_tag":"probe","log_path":"LOG_PATH","groups":[{"tag":"main-out","nodes":["low latency","high bandwidth"],"fallback":"fallback","bandwidth":false}]}
+JSON
+sed -i.bak "s|LOG_PATH|$TMP/unreach.log|" "$TMP/unreach-plan.json"
+cat > "$TMP/unreach.log" <<'LOG'
+ERROR [3413323728 174ms] connection: connection download closed: remote: open connection to [2001:4860:482c:e00::]:443 using outbound/direct[sbp-node-direct]: dial tcp [2001:4860:482c:e00::]:443: connect: network is unreachable
+ERROR [3413323729 5ms] connection: open connection to [2001:db8::1]:443 using outbound/direct[direct-out]: dial tcp [2001:db8::1]:443: connect: network is unreachable
+ERROR [3413323730 5ms] connection: connection upload closed: read tcp 192.168.4.1:5330->192.168.4.10:50000: connection reset by peer
+DEBUG [3413323731 0ms] router: connection closed: rejected
+ERROR [3413323732 2ms] outbound/vless[high bandwidth]: dial tcp [2001:4860::1]:443: network is unreachable
+LOG
+sed 's|"now":"fallback"|"now":"low latency"|' "$TMP/bin/curl" > "$TMP/bin/curl-active"
+chmod +x "$TMP/bin/curl-active"
+mv "$TMP/bin/curl-active" "$TMP/bin/curl"
+: > "$TMP/switches"
+PATH="$TMP/bin:$PATH" MOCK_TMP="$TMP" ucode -L "$ROOT/root/etc/sbproxy/scripts" \
+ "$ROOT/root/etc/sbproxy/scripts/smart_select.uc" "$TMP/unreach-plan.json" >"$TMP/unreach-out" 2>&1 &
+pid=$!
+sleep 2
+[ ! -s "$TMP/switches" ]
+ucode -e "import { readfile } from 'fs';
+const s = json(readfile('$TMP/unreach-plan.json.status'))['main-out'].samples;
+exit(s['low latency'].session_failures === 1 && s['high bandwidth'].session_failures === 0 ? 0 : 1);"
+# A second cycle of remote network-unreachable failures must switch away from
+# the active node even though its HTTPS probe latency (80ms) beats backup (400ms).
+printf '%s\n' 'ERROR [3413323799 180ms] connection: connection download closed: remote: open connection to [2001:4860:482c:e00::]:443 using outbound/direct[sbp-node-direct]: dial tcp [2001:4860:482c:e00::]:443: connect: network is unreachable' >> "$TMP/unreach.log"
+sleep 11
+kill "$pid" 2>/dev/null || :
+wait "$pid" 2>/dev/null || :
+pid=''
+cat "$TMP/unreach-out"
+grep -q 'high bandwidth' "$TMP/switches"
+
+echo 'Smart daemon integration passed: throughput selection, session log, unreachable remote failover, private probing, API secret, API outage'
