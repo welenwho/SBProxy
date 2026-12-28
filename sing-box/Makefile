@@ -5,13 +5,13 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=sing-box
-PKG_UPSTREAM_VERSION:=1.14.11
-PKG_VERSION:=1.14.11
+PKG_UPSTREAM_VERSION:=1.14.12
+PKG_VERSION:=1.14.12
 PKG_RELEASE:=1
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_UPSTREAM_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/SagerNet/sing-box/tar.gz/v$(PKG_UPSTREAM_VERSION)?
-PKG_HASH:=908c737fe93e1c30c68ab3603cb0967db2b29f87027c072ca5fc26ca607336be
+PKG_HASH:=ea288734cd179247ddf340053c51f67b3cab3fec9ef0cd5cc7a4ab16d81f2c12
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_UPSTREAM_VERSION)
 
 # Written only after both architectures have been published successfully.
@@ -66,7 +66,7 @@ GO_PKG_BUILD_PKG:=$(GO_PKG)/cmd/sing-box
 GO_PKG_LDFLAGS_X:=$(GO_PKG)/constant.Version=$(PKG_UPSTREAM_VERSION)
 GO_PKG_INSTALL_EXTRA:=third_party/tailscale
 
-TAILSCALE_MODULE_VERSION:=v1.102.1-sing-box-1.14-mod.5.0.20261213132550-c303525bc0f0
+TAILSCALE_MODULE_VERSION:=v1.102.1-sing-box-1.14-mod.5.0.20261224081547-4fb5ace8dccd
 TAILSCALE_MODULE:=github.com/sagernet/tailscale@$(TAILSCALE_MODULE_VERSION)
 
 include $(INCLUDE_DIR)/package.mk
