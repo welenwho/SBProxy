@@ -3,16 +3,18 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../htdocs/luci-static/resources/view/sbproxy/node.js', import.meta.url), 'utf8');
 const between = (start, end) => source.slice(source.indexOf(start), source.indexOf(end));
-const { getNodeSources, chooseNodeSource, filterNodeList, createNodeProbeController, NodePage, runSubscriptionUpdate } = Function('_', 'sb', 'L', 'uci', 'fs', 'window',
+const { getNodeSources, chooseNodeSource, filterNodeList, createNodeProbeController, NodePage, guardSubscriptionTouchRemoval } = Function('_', 'sb', 'L', 'uci', 'fs', 'window',
 	between('async function runNodeLatencyBatches', 'function allowInsecureConfirm') +
 	between('const NODE_LATENCY_ROW_STATES', 'function renderNodeSettings') +
 	between('const MANUAL_SOURCE', 'function nodeButton') +
+	between('function guardSubscriptionTouchRemoval', 'function renderSubscriptionSettings') +
 	between('async function runSubscriptionUpdate', 'function formatNodeProtocol') +
-	'\nreturn { getNodeSources, chooseNodeSource, filterNodeList, createNodeProbeController, NodePage, runSubscriptionUpdate };')(
+	'\nreturn { getNodeSources, chooseNodeSource, filterNodeList, createNodeProbeController, NodePage, guardSubscriptionTouchRemoval };')(
 		value => value, { calcStringMD5: value => value },
 		{ resolveDefault: (promise, fallback) => promise.catch(() => fallback) },
 		{ changes: async () => ({ sbproxy: [['set', 'subscription', 'subscription_url']] }) },
-		{ exec: () => assert.fail('An unapplied draft must never start an update') }, { clearTimeout });
+		{ exec: () => assert.fail('An unapplied draft must never start an update') },
+		{ clearTimeout, getComputedStyle: () => ({ width: '44px' }) });
 
 const a = 'https://main.example.invalid/list';
 const b = 'https://backup.example.invalid/list';
@@ -85,4 +87,23 @@ page.settingsDirty = false;
 await page.updateSubscriptions();
 assert.equal(page.pending, true);
 assert.equal(page.busy, false);
-console.log('Node source restoration, filtered identities, probe locking and staged-update guards passed');
+const gestureHandlers = {};
+const subscriptionList = { addEventListener: (type, handler) => { gestureHandlers[type] = handler; } };
+const urlItem = {
+	parentElement: subscriptionList,
+	getBoundingClientRect: () => ({ top: 0, bottom: 44, right: 380 })
+};
+guardSubscriptionTouchRemoval(subscriptionList);
+function tap(start, end, click, pointerType) {
+	const event = { pointerType, pointerId: 1, isPrimary: true, clientY: 22, detail: 1, target: { closest: () => urlItem } };
+	let prevented = false;
+	gestureHandlers.pointerdown({ ...event, clientX: start });
+	gestureHandlers.pointerup({ ...event, clientX: end });
+	gestureHandlers.click({ ...event, clientX: click, stopImmediatePropagation() { prevented = true; } });
+	return prevented;
+}
+assert.equal(tap(328, 328, 339, 'touch'), true);
+assert.equal(tap(348, 328, 339, 'touch'), true);
+assert.equal(tap(348, 348, 348, 'touch'), false);
+assert.equal(tap(348, 348, 348, 'mouse'), false);
+console.log('Node source, filtered probes, staged updates and accurate touch removal passed');

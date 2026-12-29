@@ -1350,6 +1350,10 @@ msgstr "高级设置"
 msgid "Apply pending SBProxy changes before updating subscriptions."
 msgstr "更新订阅前请先应用待生效的 SBProxy 更改。"
 
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "SBProxy changes are saved. Use “Save & Apply” below before updating."
+msgstr "SBProxy 更改已保存，等待应用。请先点击页底「保存并应用」，再更新订阅。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1895
 msgid "Automatic selection is saved."
 msgstr "已保留自动选择设置"
@@ -1593,6 +1597,18 @@ msgstr "UCI 标识符"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2089
 msgid "Unsaved changes. Save and apply settings before updating subscriptions."
 msgstr "设置已修改，请保存并应用后再更新订阅。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Subscription settings have changed. Use “Save & Apply” below before updating."
+msgstr "订阅设置有未保存的更改。请先点击页底「保存并应用」，再更新订阅。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Subscription settings are read-only."
+msgstr "订阅设置为只读。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Add subscription URL"
+msgstr "添加订阅地址"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2275
 msgid "Updating subscriptions…"

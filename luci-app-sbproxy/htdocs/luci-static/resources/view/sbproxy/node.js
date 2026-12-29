@@ -1633,9 +1633,13 @@ function focusInvalid(root, fallback) {
 	}
 }
 
-async function readConfigDraft(draft) {
-	const pending = Array.from(draft.map.root.querySelectorAll('.cbi-dynlist .add-item input[type="text"]'))
+function pendingListInput(draft) {
+	return Array.from(draft.map.root.querySelectorAll('.cbi-dynlist .add-item input[type="text"]'))
 		.find(input => input.value.trim() && !input.closest('.hidden'));
+}
+
+async function readConfigDraft(draft) {
+	const pending = pendingListInput(draft);
 	if (pending) {
 		const disclosure = pending.closest('details');
 		if (disclosure)
@@ -1653,6 +1657,40 @@ function writeConfigDraft(config, id, before, after, options) {
 		if (!key.startsWith('_') && JSON.stringify(before?.[key]) !== JSON.stringify(after[key]))
 			uci.set(config, id, key, after[key] ?? null);
 	}
+}
+
+function guardSubscriptionTouchRemoval(list) {
+	const removeTarget = event => {
+		const item = event.target.closest('.item');
+		if (item?.parentElement !== list)
+			return null;
+		const rect = item.getBoundingClientRect();
+		const width = parseFloat(window.getComputedStyle(item, '::after').width);
+		return event.clientX >= rect.right - width && event.clientX <= rect.right &&
+			event.clientY >= rect.top && event.clientY <= rect.bottom ? item : null;
+	};
+	let touch;
+	list.addEventListener('pointerdown', event => {
+		if (event.isPrimary)
+			touch = event.pointerType === 'touch' ? { id: event.pointerId, start: removeTarget(event) } : null;
+	}, true);
+	list.addEventListener('pointerup', event => {
+		if (touch?.id === event.pointerId)
+			touch.end = removeTarget(event);
+	}, true);
+	list.addEventListener('pointercancel', event => {
+		if (touch?.id === event.pointerId)
+			touch = null;
+	}, true);
+	list.addEventListener('click', event => {
+		if (event.pointerType !== 'touch' && !(touch && event.detail && !event.pointerType))
+			return;
+		// The browser can shift a touch-generated click toward LuCI's remove affordance.
+		const item = removeTarget(event);
+		if (item && (item !== touch?.start || item !== touch?.end))
+			event.stopImmediatePropagation();
+		touch = null;
+	}, true);
 }
 
 function renderSubscriptionSettings(s) {
@@ -1815,20 +1853,20 @@ class NodePage {
 			])
 		]);
 		this.settingsFields = E('div');
-		this.updateButton = nodeButton(_('Update nodes from subscriptions'), () => this.updateSubscriptions(), 'action important');
-		this.saveSettings = nodeButton(_('Save & Apply'), () => this.saveAndApply(), 'save');
+		this.updateButton = nodeButton(_('Update nodes from subscriptions'), () => this.updateSubscriptions(), 'action important',
+			{ 'aria-describedby': 'sbp-node-subscription-status' });
 		this.removeSubscriptions = nodeButton(_('Remove all nodes from subscriptions'),
 			ev => this.confirmRemove(ev.currentTarget, this.importedNodes, true), 'remove');
-		this.settingsStatus = E('p', { class: 'sbp-meta sbp-node-status sbp-notice', role: 'status' });
+		this.settingsStatus = E('p', { id: 'sbp-node-subscription-status', class: 'sbp-meta sbp-node-status sbp-notice', role: 'status' });
 		this.settingsError = E('p', { class: 'sbp-notice', 'data-state': 'error', role: 'alert', tabindex: '-1' });
-		this.settingsActions = E('div', { class: 'sbp-toolbar sbp-node-sub-actions' }, [ this.updateButton, this.saveSettings ]);
+		this.settingsActions = E('div', { class: 'sbp-node-sub-actions' }, [ this.settingsStatus, this.updateButton ]);
 		this.danger = E('details', { class: 'sbp-node-advanced sbp-node-danger' }, [
 			E('summary', {}, [ _('Remove subscription nodes') ]),
 			E('p', { class: 'sbp-meta' }, [ _('Removes nodes from all subscriptions. Subscription URLs and manual nodes are kept.') ]),
 			this.removeSubscriptions
 		]);
 		this.settings = E('div', { class: 'sbp-section sbp-node-settings', hidden: true }, [
-			this.settingsStatus, this.settingsError, this.settingsFields, this.danger
+			this.settingsError, this.settingsFields, this.danger
 		]);
 		this.root = E('div', { class: 'sbp-page sbp-page--node' }, [
 			E('div', { class: 'sbp-toolbar sbp-node-heading' }, [this.heading, this.manageButton]),
@@ -2081,20 +2119,22 @@ class NodePage {
 				field.inert = this.busy || !!this.updateTicket || this.catalogStale;
 		this.updateButton.disabled = this.readonly || this.busy || testing || this.settingsDirty || this.catalogStale ||
 			(!this.updateTicket && (this.pending !== false || !this.urls.length));
-		this.saveSettings.disabled = this.readonly || blocked || !this.settingsDirty;
 		this.removeSubscriptions.disabled = this.readonly || blocked || this.settingsDirty || !this.importedNodes.length;
 		this.draftNotice.textContent = this.settingsDirty ? _('Save or reset subscription settings before switching nodes.') : '';
 		this.manageButton.disabled = this.busy && !this.updateTicket;
 		if (!this.busy) {
-			const text = this.settingsDirty ? _('Unsaved changes. Save and apply settings before updating subscriptions.') :
+			const text = this.readonly ? _('Subscription settings are read-only.') :
+				this.settingsPendingInput ? _('Add the pending list entry with + or clear the input before saving.') :
+				this.settingsDirty ? _('Subscription settings have changed. Use “Save & Apply” below before updating.') :
 				this.updateTicket ? _('The subscription update is still being tracked. Check its status before starting another.') :
 				this.pending == null ? _('Could not verify pending changes. Reload before updating subscriptions.') :
-				this.pending ? _('Apply pending SBProxy changes before updating subscriptions.') :
+				this.pending ? _('SBProxy changes are saved. Use “Save & Apply” below before updating.') :
 				testing ? _('Wait for node testing to finish before updating subscriptions.') :
 				!this.urls.length ? _('No subscription available') : this.updateMessage || '';
 			this.settingsStatus.textContent = text;
 		}
-		this.updateButton.textContent = this.updateTicket ? _('Check subscription update') : this.urls.length ? _('Update %s subscriptions').format(this.urls.length) : _('Update nodes from subscriptions');
+		this.updateButton.textContent = this.updateTicket ? _('Check subscription update') :
+			this.urls.length && !this.settingsDirty ? _('Update %s subscriptions').format(this.urls.length) : _('Update nodes from subscriptions');
 	}
 
 	async toggleSettings() {
@@ -2115,6 +2155,18 @@ class NodePage {
 		const fields = draft.section.children.map(option =>
 			draft.map.findElement('data-field', option.cbid(draft.id))).filter(Boolean);
 		const url = draft.map.findElement('data-field', 'cbid.' + config + '.subscription.subscription_url');
+		url.classList.add('sbp-node-subscription-urls');
+		const list = url.querySelector('.cbi-dynlist');
+		if (this.readonly) {
+			list?.replaceWith(E('ul', { class: 'sbp-node-saved-urls', 'aria-label': _('Subscription URLs') },
+				this.urls.map(value => E('li', {}, [ value ]))));
+		} else if (list) {
+			const add = list.querySelector('.add-item .cbi-button-add');
+			// LuCI handles the list's add action through a delegated click.
+			if (add && add.tagName !== 'BUTTON')
+				add.replaceWith(E('button', { type: 'button', class: add.className, 'aria-label': _('Add subscription URL') }, [ '+' ]));
+			guardSubscriptionTouchRemoval(list);
+		}
 		const oldDisclosure = this.settingsFields.querySelector('details');
 		const advanced = E('details', { class: 'sbp-node-advanced', open: oldDisclosure?.open ? '' : null }, [
 			E('summary', {}, [ _('Advanced settings') ]), ...fields.filter(field => field !== url)
@@ -2125,7 +2177,16 @@ class NodePage {
 		this.settingsInputBlocks = [url, advanced];
 		this.settingsOriginal = formSignature(draft);
 		this.settingsDirty = false;
+		this.settingsPendingInput = false;
+		this.unaddedListError = false;
 		const updateDirty = () => {
+			if (this.readonly || this.settingsDraft !== draft)
+				return;
+			this.settingsPendingInput = !!pendingListInput(draft);
+			if (!this.settingsPendingInput && this.unaddedListError) {
+				this.unaddedListError = false;
+				this.settingsError.textContent = '';
+			}
 			this.settingsDirty = formSignature(draft) !== this.settingsOriginal;
 			this.syncControls();
 		};
@@ -2207,12 +2268,14 @@ class NodePage {
 		if (!this.settingsDirty)
 			return true;
 		try {
+			this.unaddedListError = false;
 			this.settingsError.textContent = '';
 			return await this.saveDraft(this.settingsDraft);
 		} catch (error) {
 			if (!this.managing)
 				this.toggleSettings();
 			this.settingsError.textContent = error.message;
+			this.unaddedListError = !!error.field;
 			if (error.field)
 				error.field.focus();
 			else
