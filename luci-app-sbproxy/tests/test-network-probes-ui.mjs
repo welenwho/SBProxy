@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const status = fs.readFileSync(new URL('../htdocs/luci-static/resources/view/sbproxy/status.js', import.meta.url), 'utf8');
+const nodes = fs.readFileSync(new URL('../htdocs/luci-static/resources/view/sbproxy/node.js', import.meta.url), 'utf8');
+const runNodeLatencyBatches = Function(nodes.slice(nodes.indexOf('async function runNodeLatencyBatches'),
+	nodes.indexOf('function allowInsecureConfirm')) + '\nreturn runNodeLatencyBatches;')();
+
+const nodeIds = Array.from({ length: 19 }, (_, i) => `n${i}`);
+for (const limit of [4, 16]) {
+	const calls = [], updated = [];
+	await runNodeLatencyBatches(nodeIds, 16, async (batch) => {
+		calls.push(batch.length);
+		assert.equal(updated.length, nodeIds.indexOf(batch[0]));
+		return batch.length > limit ? { error: 'batch_too_large', node_batch_size: limit } : {
+			results: batch.map((node) => ({ node, state: 'success' }))
+		};
+	}, (id, result) => updated.push(result?.node));
+	assert.deepEqual(calls, limit === 4 ? [16, 4, 4, 4, 4, 3] : [16, 3]);
+	assert.deepEqual(updated, nodeIds);
+}
+{
+	const rows = [];
+	await runNodeLatencyBatches(nodeIds, 4, async () => ({ error: 'probe_busy' }),
+		(id, result, code) => rows.push([id, result, code]));
+	assert.deepEqual(rows, nodeIds.map((id) => [id, null, 'probe_busy']));
+}
+
+String.prototype.format = function(value) { return this.replace('%s', String(value)); };
+function E(tag, attrs = {}, children = []) {
+	return { tag, ...attrs, children, style: { setProperty() {} },
+		addEventListener(event, handler) { this[event] = handler; } };
+}
+function find(node, predicate) {
+	if (!node || typeof node !== 'object') return undefined;
+	return predicate(node) ? node : (Array.isArray(node.children) ? node.children : [node.children])
+		.map((child) => find(child, predicate)).find(Boolean);
+}
+function statusHarness(methods) {
+	const renderers = Function('rpc', 'E', '_', 'dom', 'L', 'ui', 'window', 'cbi_update_table', 'view',
+		status.slice(0, status.indexOf('return view.extend({')) + '\nreturn { renderNetworkDiagnostics, getConnectionStatus };')(
+			{ declare: ({ method }) => (...args) => methods[method](...args) }, E, (text) => text,
+			{ content: (node, contents) => { node.contents = contents; } },
+			{ resolveDefault: (promise, fallback) => promise.catch(() => fallback), hasViewPermission: () => true },
+			{ createHandlerFn: (_view, fn) => fn }, { setTimeout, clearTimeout },
+			(table, rows) => { table.rows = rows; }, {});
+	return renderers;
+}
+
+{
+	let finish, calls = 0;
+	const { renderNetworkDiagnostics } = statusHarness({ network_diagnostics: () => {
+		calls++;
+		return new Promise(resolve => { finish = resolve; });
+	} });
+	const page = renderNetworkDiagnostics();
+	const button = find(page, (node) => node.tag === 'button');
+	const table = find(page, (node) => node.tag === 'table');
+	assert.equal(table.hidden, true);
+	const pending = button.click();
+	assert.equal(button.disabled, true);
+	await button.click();
+	assert.equal(calls, 1);
+	finish({ checks: [
+		{ id: 'wan', state: 'unknown', reason: 'wan_unavailable' },
+		{ id: 'dnsmasq', state: 'fail', reason: 'dnsmasq_redirect_missing' },
+		{ id: 'tun', state: 'skip', reason: 'proxy_disabled' },
+		{ id: 'proxy', state: 'pass', reason: 'proxy_http_response', http_code: 503 }
+	] });
+	await pending;
+	assert.equal(button.disabled, false);
+	assert.equal(table.hidden, false);
+	assert.deepEqual(table.rows.map((row) => row[1]), ['Unknown', 'Failed', 'Skipped', 'Passed']);
+	assert.match(table.rows[3][2], /HTTP 503/);
+	assert.ok(find(page, (node) => node.tag === 'p' && Array.isArray(node.children) === false
+		&& node.children.includes('affected LAN device')));
+}
+
+{
+	const calls = [];
+	const sites = ['baidu', 'bilibili', 'jd', 'google', 'github', 'youtube'];
+	let saveError = false;
+	const { getConnectionStatus } = statusHarness({
+		probe_settings: async () => ({ low_memory: false }),
+		probe_low_memory_set: async (enabled) => {
+			if (saveError) throw new Error('read only');
+			return { low_memory: enabled === '1' };
+		},
+		connection_check: async (site, offset) => {
+			calls.push(offset);
+			assert.equal(site, 'all');
+			return { results: sites.slice(offset, offset + 2).map(site => ({ site, result: true, http_code: 503 })),
+				next_offset: offset < 4 ? offset + 2 : null };
+		}
+	});
+	const page = getConnectionStatus();
+	const checkbox = find(page, (node) => node.type === 'checkbox');
+	await Promise.resolve();
+	await Promise.resolve();
+	assert.equal(checkbox.checked, false);
+	checkbox.checked = true;
+	await checkbox.change();
+	assert.equal(checkbox.checked, true);
+	saveError = true;
+	checkbox.checked = false;
+	await checkbox.change();
+	assert.equal(checkbox.checked, true);
+	await find(page, (node) => node.tag === 'button').click();
+	assert.deepEqual(calls, [0, 2, 4]);
+	assert.deepEqual(find(page, (node) => node.tag === 'table').rows.map((row) => row[2].contents), Array(6).fill('HTTP 503'));
+}
+
+const acl = JSON.parse(fs.readFileSync(new URL('../root/usr/share/rpcd/acl.d/luci-app-sbproxy.json', import.meta.url), 'utf8'))['luci-app-sbproxy'];
+assert.ok(acl.read.ubus['luci.sbproxy'].includes('network_diagnostics'));
+assert.ok(acl.read.ubus['luci.sbproxy'].includes('probe_settings'));
+assert.ok(!acl.read.ubus['luci.sbproxy'].includes('probe_low_memory_set'));
+assert.ok(acl.write.ubus['luci.sbproxy'].includes('probe_low_memory_set'));
+
+console.log('SBProxy testing preferences, progressive batches and diagnostics UI passed');

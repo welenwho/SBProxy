@@ -1,0 +1,76 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+
+session_dir="$1"
+port="$2"
+count="$3"
+case "$session_dir" in
+	/var/run/sbproxy-node-probe.??????) [ -d "$session_dir" ] || exit 2 ;;
+	*) exit 2 ;;
+esac
+case "$port:$count" in *[!0-9:]*|:*|*:) exit 2 ;; esac
+[ "$port" -gt 0 ] && [ "$port" -le 65535 ] && [ "$count" -gt 0 ] && [ "$count" -le 16 ] || exit 2
+
+core_pid=''
+probe_pids=''
+cleanup() {
+	trap '' HUP INT TERM PIPE
+	for pid in $probe_pids $core_pid; do
+		kill "$pid" 2>/dev/null || true
+	done
+	# BusyBox on OpenWrt may lack fractional sleep. Wait once for the group.
+	for pid in $probe_pids $core_pid; do
+		if kill -0 "$pid" 2>/dev/null; then
+			/usr/bin/ucode -e 'sleep(200)'
+			break
+		fi
+	done
+	for pid in $probe_pids $core_pid; do
+		kill -KILL "$pid" 2>/dev/null || true
+		wait "$pid" 2>/dev/null || true
+	done
+	rm -rf -- "$session_dir"
+}
+trap cleanup EXIT
+trap 'exit 2' HUP INT TERM
+trap '' PIPE
+
+/usr/bin/sing-box run --config "$session_dir/sing-box.json" >/dev/null 2>&1 &
+core_pid=$!
+controller="http://127.0.0.1:$port"
+attempt=0
+while :; do
+	kill -0 "$core_pid" 2>/dev/null || exit 2
+	if /usr/bin/curl --disable --noproxy '*' -fsS --connect-timeout 1 --max-time 1 \
+		--max-filesize 4096 -o /dev/null "$controller/version" 2>/dev/null; then
+		break
+	fi
+	attempt=$((attempt + 1))
+	[ "$attempt" -lt 10 ] || exit 3
+	/usr/bin/ucode -e 'sleep(200)'
+done
+
+idx=0
+while [ "$idx" -lt "$count" ]; do
+	/usr/bin/curl --disable --noproxy '*' -sS --connect-timeout 1 --max-time 5 \
+		--max-filesize 4096 -o "$session_dir/$idx.json" \
+		"$controller/proxies/probe-$idx/delay?url=https%3A%2F%2Fcp.cloudflare.com%2Fgenerate_204&timeout=5000" 2>/dev/null &
+	probe_pids="$probe_pids $!"
+	idx=$((idx + 1))
+done
+
+idx=0
+for pid in $probe_pids; do
+	rc=0
+	wait "$pid" || rc=$?
+	probe_pids="${probe_pids# $pid}"
+	delay="$(jsonfilter -i "$session_dir/$idx.json" -e '@.delay' 2>/dev/null)"
+	case "$delay" in ''|*[!0-9]*|???????????*) delay=0 ;; esac
+	reason=''
+	if jsonfilter -i "$session_dir/$idx.json" -e '@.message' -e '@.error' 2>/dev/null | grep -qi 'timeout\|timed out'; then
+		reason=timeout
+	fi
+	printf '%s\t%s\t%s\t%s\n' "$idx" "$rc" "$delay" "$reason" || exit 2
+	rm -f -- "$session_dir/$idx.json"
+	idx=$((idx + 1))
+done

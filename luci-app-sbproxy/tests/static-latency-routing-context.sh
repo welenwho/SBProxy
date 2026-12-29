@@ -10,7 +10,7 @@ COMMON="$PACKAGE_ROOT/root/etc/sbproxy/scripts/sbproxy.uc"
 SUBSCRIPTIONS="$PACKAGE_ROOT/root/etc/sbproxy/scripts/update_subscriptions.uc"
 
 grep -Fq "params: ['nodes']" "$CLIENT"
-grep -Fq 'callNodeLatencyTest(section_ids)' "$CLIENT"
+grep -Fq 'runNodeLatencyBatches(section_ids' "$CLIENT"
 ! grep -Fq 'getNodeLatencyRoutingContext' "$CLIENT"
 grep -Fq "'bind_interface', _('Bind interface')" "$CLIENT"
 grep -Fq "'domain_resolver', _('Domain resolver')" "$CLIENT"

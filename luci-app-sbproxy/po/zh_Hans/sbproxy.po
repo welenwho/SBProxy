@@ -312,10 +312,19 @@ msgstr "备用 HTTP 端口"
 msgid "Alternative TLS port"
 msgstr "备用 TLS 端口"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:113
+msgid "An IPv4 or IPv6 default route exists in the main table."
+msgstr "主路由表中存在 IPv4 或 IPv6 默认路由。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1990
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1997
 msgid "An error occurred during updating subscriptions: %s."
 msgstr "更新订阅时发生错误：%s。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:57
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:521
+msgid "Another network test is running. Try again when it finishes."
+msgstr "正在进行另一项网络测试，请等它结束后再试。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:102
 msgid "Another update is already in progress."
@@ -601,6 +610,14 @@ msgstr "客户端"
 #: luci-app-sbproxy/root/usr/share/luci/menu.d/luci-app-sbproxy.json:14
 msgid "Client Settings"
 msgstr "客户端设置"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:101
+msgid "Client core and listeners"
+msgstr "客户端核心和监听端口"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:123
+msgid "Client proxying is disabled."
+msgstr "客户端代理已关闭。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1159
 msgid "Client version"
@@ -1700,6 +1717,10 @@ msgstr "分组重叠检查"
 msgid "HTTP"
 msgstr "HTTP"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:237
+msgid "HTTP %s"
+msgstr "HTTP %s"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1347
 msgid "HTTP/3"
 msgstr "HTTP/3"
@@ -1713,6 +1734,14 @@ msgstr "身份验证失败时的 HTTP/3 服务器响应。留空时返回 404 �
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1346
 msgid "HTTPS"
 msgstr "HTTPS"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:139
+msgid "HTTPS transport connected. No HTTP status was received."
+msgstr "HTTPS 连接已建立，未收到 HTTP 状态。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:138
+msgid "HTTPS transport connected. The target returned HTTP %s."
+msgstr "HTTPS 连接已建立，目标返回 HTTP %s。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1273
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:412
@@ -2237,6 +2266,10 @@ msgstr "加载中"
 msgid "Local"
 msgstr "本地"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:104
+msgid "Local DNS lookup"
+msgstr "本机 DNS 解析"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1391
 msgid "Local address"
 msgstr "本地地址"
@@ -2256,6 +2289,10 @@ msgstr "退出登录"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:147
 msgid "Logout failed."
 msgstr "退出登录失败。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:91
+msgid "Low-memory testing"
+msgstr "低内存测速"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1929
 msgid "MAC addresses in this option are forced to use global direct routing."
@@ -2286,6 +2323,10 @@ msgid ""
 msgstr ""
 "仅在大陆白名单模式生效。分组按列表顺序匹配，优先于普通域名名单和地理规则；设"
 "备和接入接口绕过策略仍优先，自定义路由保持不变。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:100
+msgid "Main-table default route"
+msgstr "主路由表的默认路由"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1057
 msgid "Make IP CIDR in rule set used to match the source IP."
@@ -2626,6 +2667,10 @@ msgstr "NaïveProxy"
 msgid "Network"
 msgstr "网络"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:182
+msgid "Network diagnostics"
+msgstr "网络自检"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1196
 msgid "New Reno"
 msgstr "New Reno"
@@ -2634,6 +2679,14 @@ msgstr "New Reno"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:364
 msgid "No"
 msgstr "否"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:130
+msgid "No DNS answer was received through loopback."
+msgstr "通过回环接口查询时未收到 DNS 应答。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:114
+msgid "No IPv4 or IPv6 default route is present in the main table."
+msgstr "主路由表中没有 IPv4 或 IPv6 默认路由。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1269
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1286
@@ -2671,6 +2724,10 @@ msgstr "没有对端发布的路由。"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:444
 msgid "No peers found."
 msgstr "未找到对端。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:137
+msgid "No proxy test result was returned."
+msgstr "未收到代理探测结果。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:340
 msgid "No routes installed in table 52."
@@ -2904,6 +2961,10 @@ msgstr "填充方案"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:194
 msgid "Panic"
 msgstr "崩溃"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:108
+msgid "Passed"
+msgstr "通过"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:929
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:193
@@ -3166,6 +3227,10 @@ msgstr "代理已关闭"
 msgid "Proxy mode"
 msgstr "代理模式"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:106
+msgid "Local proxy path to Google"
+msgstr "通过本机代理入口访问 Google"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:290
 msgid "Proxy ports"
 msgstr "代理端口"
@@ -3356,6 +3421,10 @@ msgstr ""
 "通过为排除的地址类型和 HTTPS（Type 65）查询返回空 NOERROR 响应，将匹配的 DNS "
 "查询限制为仅 IPv4 或仅 IPv6。"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:147
+msgid "Result"
+msgstr "结果"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:330
 msgid "Result unconfirmed"
 msgstr "结果未确认"
@@ -3431,6 +3500,10 @@ msgstr "路由规则"
 msgid "Routing Settings"
 msgstr "路由设置"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:115
+msgid "Routing table information is unavailable."
+msgstr "无法读取路由表信息。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:278
 msgid "Rule Diversion"
 msgstr "规则分流"
@@ -3473,6 +3546,10 @@ msgstr ""
 "在 sing-box 内运行完整的 TLS 加密 DERP 服务器及可选的 STUN 服务器。客户端使用"
 "前，需要先在 Tailscale 访问控制中将此服务器加入 Tailnet DERP 映射。"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:153
+msgid "Run network diagnostics"
+msgstr "运行网络自检"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:330
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:371
 msgid "Running"
@@ -3486,6 +3563,10 @@ msgid ""
 msgstr ""
 "Tailscale 运行在 SBProxy sing-box 进程内部。即使没有代理节点也可以运行；必须"
 "先禁用独立的 Tailscale 服务。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:92
+msgid "Runs up to four node tests or two website tests at a time. Larger lists take longer."
+msgstr "同时最多测试 4 个节点或 2 个网站。列表较长时所需时间会增加。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:157
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:159
@@ -3655,6 +3736,10 @@ msgid ""
 "ServerName field is empty."
 msgstr "当 ClientHello 的 ServerName 字段为空时，选择证书所使用的服务器名称。"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:102
+msgid "Server core and listeners"
+msgstr "服务端核心和监听端口"
+
 #: luci-app-sbproxy/root/usr/share/luci/menu.d/luci-app-sbproxy.json:54
 msgid "Service Status"
 msgstr "服务状态"
@@ -3680,6 +3765,10 @@ msgstr "ShadowTLS 版本"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:167
 msgid "Shadowsocks"
 msgstr "Shadowsocks"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:108
+msgid "Skipped"
+msgstr "已跳过"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:363
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:888
@@ -3978,6 +4067,10 @@ msgstr "TLS 记录分片"
 msgid "TUIC"
 msgstr "TUIC"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:105
+msgid "TUN interface and rules"
+msgstr "TUN 接口与规则"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:471
 msgid "TUN route exclusion IPv4 addresses"
 msgstr "TUN 路由排除 IPv4 地址"
@@ -4100,6 +4193,10 @@ msgstr "测试当前列表"
 msgid "Test interval must be less or equal than idle timeout."
 msgstr "测试间隔时间必须小于或等于空闲超时时间。"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:82
+msgid "Test settings saved."
+msgstr "已保存测试设置。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:384
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:938
 msgid "Test tolerance"
@@ -4142,6 +4239,10 @@ msgstr "用于接收数据的 QUIC 连接级流控制窗口。"
 msgid "The QUIC stream-level flow control window for receiving data."
 msgstr "用于接收数据的 QUIC 流级流控制窗口。"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:135
+msgid "The TUN interface and sing-box prerouting hook are present."
+msgstr "TUN 接口和 sing-box 的 prerouting 钩子均存在。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:903
 msgid "The URL to test."
 msgstr "用于测试的 URL。"
@@ -4164,6 +4265,30 @@ msgid ""
 "forward 443 to this port for challenge to succeed."
 msgstr ""
 "用于 ACME TLS-ALPN 质询的备用端口；系统必须将 443 转发到此端口以使质询成功。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:136
+msgid "The client core is unavailable."
+msgstr "客户端核心不可用。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:132
+msgid "The configured TUN interface is missing."
+msgstr "配置的 TUN 接口不存在。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:131
+msgid "The configured TUN interface name is invalid."
+msgstr "配置的 TUN 接口名称无效。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:111
+msgid "The configured WAN interfaces report down."
+msgstr "已配置的 WAN 接口报告未上线。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:124
+msgid "The configured local port is invalid."
+msgstr "配置的本地端口无效。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:120
+msgid "The core is missing an expected listener."
+msgstr "核心缺少应开启的监听端口。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:477
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:486
@@ -4254,6 +4379,22 @@ msgid ""
 "configured limit."
 msgstr "内存用量距离配置上限还剩此数值（MiB）时，保护机制开始回收内存。"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:118
+msgid "The expected core is not running."
+msgstr "应启动的核心未运行。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:122
+msgid "The expected core is running and owns the required listeners."
+msgstr "核心正在运行，所需端口均由该进程监听。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:127
+msgid "The expected dnsmasq forwarding configuration is missing."
+msgstr "缺少预期的 dnsmasq 转发配置。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:126
+msgid "The forwarding files point to the local SBProxy DNS listener."
+msgstr "转发配置指向本机的 SBProxy DNS 监听端口。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:946
 msgid "The idle timeout in seconds."
 msgstr "空闲超时时间（单位：秒）。"
@@ -4261,6 +4402,14 @@ msgstr "空闲超时时间（单位：秒）。"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:510
 msgid "The installed sing-box build does not include Tailscale support."
 msgstr "已安装的 sing-box 构建不包含 Tailscale 支持。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:121
+msgid "The live process does not match the expected core."
+msgstr "运行中的进程与预期的核心不匹配。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:128
+msgid "The local DNS probe is unavailable."
+msgstr "本机 DNS 探测不可用。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1554
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:591
@@ -4347,9 +4496,17 @@ msgstr "必须是唯一端口。"
 msgid "The port of the DNS server."
 msgstr "DNS 服务器的端口。"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:140
+msgid "The proxy path timed out."
+msgstr "经代理连接超时。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1670
 msgid "The response code."
 msgstr "响应代码。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:129
+msgid "The router received a DNS answer through loopback."
+msgstr "路由器通过回环接口收到 DNS 应答。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:2066
 msgid "The safety margin must be smaller than the memory limit."
@@ -4391,6 +4548,10 @@ msgid ""
 "enabled."
 msgstr "上游出站的标签。<br/>启用时，其他拨号字段将被忽略。"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:134
+msgid "The sing-box nftables table or prerouting hook is missing."
+msgstr "缺少 sing-box 的 nftables 表或 prerouting 钩子。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:385
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:939
 msgid "The test tolerance in milliseconds (default: 75)."
@@ -4419,6 +4580,10 @@ msgstr ""
 "此检查仅覆盖快捷域名列表。规则集、正则表达式和其他条件也可能重叠，最终以首个"
 "匹配的分组为准。"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:183
+msgid "These checks run on the router. Test a new connection from an affected LAN device to verify transparent proxying on its path."
+msgstr "自检在路由器上运行。请用受影响的局域网设备发起新连接，验证该设备的透明代理路径。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:90
 msgid "This firmware cannot start an isolated update worker."
 msgstr "当前固件无法启动独立的升级任务。"
@@ -4446,6 +4611,10 @@ msgid ""
 msgstr ""
 "此插件版本需要先安装或升级其他软件包（例如更新的 sing-box 核心）。插件更新不"
 "会改动核心。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:116
+msgid "This service is disabled."
+msgstr "此服务已禁用。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:440
 msgid "ThreatBook Public DNS (DoH)"
@@ -4586,6 +4755,14 @@ msgstr "无法获取本次操作应运行的核心实例。"
 msgid "Unable to check for updates. Please try again."
 msgstr "无法检查更新，请重试。"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:58
+msgid "Unable to complete the network test."
+msgstr "无法完成网络测试。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:141
+msgid "Unable to connect over the proxy path."
+msgstr "无法经代理建立连接。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:105
 msgid "Unable to create a temporary directory."
 msgstr "无法创建临时目录。"
@@ -4614,9 +4791,33 @@ msgstr "无法读取核心状态。"
 msgid "Unable to read ingress policy status"
 msgstr "无法读取接入接口策略状态"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:133
+msgid "Unable to read nftables rules."
+msgstr "无法读取 nftables 规则。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:377
 msgid "Unable to read peer details."
 msgstr "无法读取对端详细信息。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:117
+msgid "Unable to read service status."
+msgstr "无法读取服务状态。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:125
+msgid "Unable to read the primary dnsmasq configuration."
+msgstr "无法读取主 dnsmasq 实例的配置。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:119
+msgid "Unable to read the running core configuration."
+msgstr "无法读取运行中的核心配置。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:67
+msgid "Unable to read the test settings."
+msgstr "无法读取测试设置。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:84
+msgid "Unable to save the test settings."
+msgstr "无法保存测试设置。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:285
 msgid "Unavailable"
@@ -4633,6 +4834,10 @@ msgstr "后端状态不可用；已配置路由仍会保留"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:1038
 msgid "Underlay interface"
 msgstr "底层接口"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:108
+msgid "Unknown"
+msgstr "未知"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:117
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:182
@@ -4859,6 +5064,18 @@ msgstr "WAN 口策略"
 msgid "WAN access Tailscale"
 msgstr "WAN 访问 Tailscale"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:112
+msgid "WAN and WAN6 status is unavailable. This router may use a different uplink."
+msgstr "无法读取 WAN 和 WAN6 状态，路由器可能使用其他上联接口。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:99
+msgid "WAN interfaces"
+msgstr "WAN 接口"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:110
+msgid "WAN or WAN6 is up."
+msgstr "WAN 或 WAN6 接口已上线。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:95
 msgid "Waiting for interface"
 msgstr "等待接口上线"
@@ -4978,6 +5195,10 @@ msgstr "证书"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1111
 msgid "connect UDP connections"
 msgstr "主动连接 UDP"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:103
+msgid "dnsmasq forwarding configuration"
+msgstr "dnsmasq 转发配置"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1991
 msgid "exit code %d"

@@ -23,6 +23,44 @@ const callNodeLatencyTest = rpc.declare({
 	reject: true
 });
 
+const callProbeSettings = rpc.declare({
+	object: 'luci.sbproxy',
+	method: 'probe_settings',
+	expect: { '': {} }
+});
+
+async function runNodeLatencyBatches(sectionIds, batchSize, probe, update) {
+	let offset = 0;
+	while (offset < sectionIds.length) {
+		const batch = sectionIds.slice(offset, offset + batchSize);
+		let response;
+		try {
+			response = await probe(batch);
+		} catch (e) {
+			for (const id of sectionIds.slice(offset))
+				update(id, null, 'rpc_failed');
+			return;
+		}
+		if (response?.error === 'batch_too_large' &&
+		    Number.isInteger(response.node_batch_size) && response.node_batch_size > 0 &&
+		    response.node_batch_size < batch.length) {
+			batchSize = response.node_batch_size;
+			continue;
+		}
+		if (response?.error) {
+			for (const id of sectionIds.slice(offset))
+				update(id, null, response.error);
+			return;
+		}
+		const results = new Map();
+		for (const result of (Array.isArray(response?.results) ? response.results : []))
+			if (result?.node) results.set(result.node, result);
+		for (const id of batch)
+			update(id, results.get(id), 'invalid_response');
+		offset += batch.length;
+	}
+}
+
 function allowInsecureConfirm(ev, _section_id, value) {
 	if (value === '1' && !confirm(_('Are you sure to allow insecure?')))
 		ev.target.firstElementChild.checked = null;
@@ -481,6 +519,9 @@ function resolveNodeLatencyResult(result) {
 
 function getNodeLatencyErrorText(error_code) {
 	switch (error_code) {
+	case 'probe_busy':
+		return _('Another network test is running. Try again when it finishes.');
+	case 'probe_failed':
 	case 'backend_execution_failed':
 	case 'runtime_launch_failed':
 	case 'runtime_prepare_failed':
@@ -753,42 +794,28 @@ function renderNodeSettings(section, data, features, main_node, routing_mode, no
 		}
 	}
 
-	s.handleNodeLatencyTests = function(section_ids) {
+	s.handleNodeLatencyTests = async function(section_ids) {
 		section_ids = Array.from(new Set(section_ids || [])).filter((sid) => !!sid);
-		for (let sid of section_ids) {
-			this.setNodeLatencyRowState(sid, NODE_LATENCY_ROW_STATES.TESTING, null);
-			this.refreshNodeLatencyRow(sid);
-		}
-
-		return callNodeLatencyTest(section_ids).then((response) => {
-			let results = Object.create(null);
-			for (let result of response?.results || [])
-				if (result?.node)
-					results[result.node] = result;
-
-			for (let sid of section_ids) {
-				if (results[sid])
-					this.setNodeLatencyRowStateFromProbeResult(sid, results[sid]);
-				else
-					this.setNodeLatencyRowState(sid, NODE_LATENCY_ROW_STATES.ERROR, {
-						error: {
-							code: 'invalid_response',
-							message: 'missing node latency result'
-						}
-					});
-			}
-		}).catch((err) => {
-			for (let sid of section_ids)
-				this.setNodeLatencyRowState(sid, NODE_LATENCY_ROW_STATES.ERROR, {
-					error: {
-						code: 'rpc_failed',
-						message: String(err)
-					}
-				});
-		}).then(() => {
-			for (let sid of section_ids)
+		if (!section_ids.length || node_latency_row_state.testing)
+			return;
+		node_latency_row_state.testing = true;
+		try {
+			for (const sid of section_ids) {
+				this.setNodeLatencyRowState(sid, NODE_LATENCY_ROW_STATES.TESTING, null);
 				this.refreshNodeLatencyRow(sid);
-		});
+			}
+			const settings = await L.resolveDefault(callProbeSettings(), {});
+			await runNodeLatencyBatches(section_ids, settings?.node_batch_size === 4 ? 4 : 16,
+				callNodeLatencyTest, (sid, result, code) => {
+					if (result)
+						this.setNodeLatencyRowStateFromProbeResult(sid, result);
+					else
+						this.setNodeLatencyRowState(sid, NODE_LATENCY_ROW_STATES.ERROR, { error: { code } });
+					this.refreshNodeLatencyRow(sid);
+				});
+		} finally {
+			node_latency_row_state.testing = false;
+		}
 	}
 	s.handleNodeLatencyTest = function(section_id) {
 		return this.handleNodeLatencyTests([section_id]);
@@ -2055,7 +2082,7 @@ return view.extend({
 			let bulk_button = E('button', {
 				'class': 'cbi-button cbi-button-action sbp-bulk-latency-test',
 				'click': ui.createHandlerFn(this, async () => {
-					if (bulk_testing || typeof globalThis === 'undefined')
+					if (bulk_testing || node_latency_row_state.testing || typeof globalThis === 'undefined')
 						return false;
 
 					let section_ids = getActiveSubscriptionLatencySectionIds(el);

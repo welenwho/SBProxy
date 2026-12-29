@@ -1,3 +1,5 @@
+import { open, opendir, readfile, readlink } from 'fs';
+
 export function requiredPorts(config) {
 	let ports = [], seen = {};
 	function add(port, protocol) {
@@ -39,7 +41,7 @@ export function assessCoreHealth(plan, instances, inspect) {
 		const instance = instances[expected.name];
 		if (!instance?.running || int(instance.pid) <= 0)
 			return { ok: false, error: expected.name + ' is not running' };
-		const process = inspect(int(instance.pid), expected.config);
+		const process = inspect(int(instance.pid), expected.config, expected.ports);
 		if (!process) return { ok: false, error: expected.name + ' has no matching live core process' };
 		for (let port in expected.ports)
 			if (index(process.ports, port) === -1)
@@ -47,4 +49,59 @@ export function assessCoreHealth(plan, instances, inspect) {
 		push(signature, expected.name + ':' + process.pid + ':' + process.start);
 	}
 	return { ok: true, signature: join(',', signature) };
+}
+
+function inspectCorePorts(prefix, required_ports) {
+	let sockets = {};
+	if (!length(required_ports)) return [];
+	for (let protocol in ['tcp', 'tcp6', 'udp', 'udp6']) {
+		const file = open(`${prefix}/net/${protocol}`, 'r');
+		if (!file) continue;
+		const transport = substr(protocol, 0, 3);
+		let line;
+		while ((line = file.read('line')) != null) {
+			const fields = split(trim(line), /\s+/);
+			if (length(fields) < 10 || (transport === 'tcp' && fields[3] !== '0A')) continue;
+			const port = match(fields[1], /:([0-9A-Fa-f]+)$/);
+			if (!port) continue;
+			const key = transport + ':' + int(port[1], 16);
+			if (index(required_ports, key) !== -1) sockets[fields[9]] = key;
+		}
+		file.close();
+	}
+
+	let ports = [];
+	const dir = opendir(prefix + '/fd');
+	if (!dir) return ports;
+	let fd;
+	while ((fd = dir.read()) != null) {
+		const socket = match(readlink(prefix + '/fd/' + fd) || '', /^socket:\[([0-9]+)\]$/);
+		const port = socket && sockets[socket[1]];
+		if (port && index(ports, port) === -1) push(ports, port);
+		if (length(ports) === length(required_ports)) break;
+	}
+	dir.close();
+	return ports;
+}
+
+export function inspectCoreProcess(root, config, required_ports) {
+	// procd may report ujail instead of sing-box itself.
+	let pending = [root], seen = {};
+	for (let count = 0; count < 64 && length(pending); count++) {
+		const pid = shift(pending);
+		if (seen[pid]) continue;
+		seen[pid] = true;
+		const prefix = '/proc/' + pid;
+		const exe = readlink(prefix + '/exe') || '';
+		const args = split(readfile(prefix + '/cmdline', 8192) || '', '\x00');
+		if (match(exe, /\/sing-box$/) && index(args, config) !== -1) {
+			const stat = readfile(prefix + '/stat', 4096) || '';
+			const fields = split(trim(substr(stat, rindex(stat, ')') + 1)), /\s+/);
+			if (!fields[19]) return null;
+			return { pid, start: fields[19], ports: inspectCorePorts(prefix, required_ports) };
+		}
+		for (let child in split(trim(readfile(`${prefix}/task/${pid}/children`, 4096) || ''), /\s+/))
+			if (int(child) > 0) push(pending, int(child));
+	}
+	return null;
 }

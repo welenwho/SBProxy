@@ -1,0 +1,2 @@
+config probe 'settings'
+	option low_memory '0'
