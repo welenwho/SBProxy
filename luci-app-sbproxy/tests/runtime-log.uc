@@ -62,13 +62,32 @@ assert(resets === before_clear + 1);
 assert(lstat(path).inode === original);
 writer.close();
 
-// An external truncate can regrow before the smart reader next runs.
-writefile(path, 'external generation starts here\n');
-assert(readEvents() === 'external generation starts here\n');
-writefile(path, 'external truncate into a longer file than the old cursor\n');
+// Managed clear is detected even when the log regrows beyond the old
+// offset with an identical prefix and identical bytes around the old cursor.
+const same_tail = join('', map(split(sprintf('%012d', 0), ''), () => 'DEBUG same tail across generations\n'));
+const old_text = 'DEBUG common prefix\n' + same_tail;
+writefile(path, old_text);
+assert(readEvents() === old_text);
+const old_size = lstat(path).size;
+assert(!trimRuntimeLog(path, true).error);
+const appended = open(path, 'a');
+const grown = old_text + 'ERROR after fast regrowth\n';
+assert(appended.write(grown) === length(grown));
+appended.close();
+assert(lstat(path).size > old_size);
+assert(readEvents() === grown);
+assert(readEvents() === '');
+
+// External truncation does not leave a generation marker. Detect fast
+// regrowth with the prefix even if the bytes around the old cursor match.
+writefile(path, 'DEBUG old prefix\n' + same_tail);
+assert(readEvents() === 'DEBUG old prefix\n' + same_tail);
 const before_rewrite = resets;
-assert(readEvents() === 'external truncate into a longer file than the old cursor\n');
+const external = 'ERROR new prefix\n' + same_tail + 'DEBUG later append\n';
+writefile(path, external);
+assert(readEvents() === external);
 assert(resets === before_rewrite + 1);
+assert(readEvents() === '');
 const before_rotate = runtimeLogTail(path);
 assert(rename(path, path + '.old'));
 writefile(path, 'replacement inode\n');
