@@ -550,6 +550,9 @@ function parse_mihomo_proxy(proxy) {
 	if (type(config.address) !== 'string' || !trim(config.address) ||
 	    !match(config.port || '', /^[0-9]+$/) || port < 1 || port > 65535)
 		return null;
+	const bracketed_address = match(config.address, /^\[(.+)\]$/);
+	if (!validation('host', bracketed_address ? bracketed_address[1] : config.address))
+		return null;
 	return has_required_hysteria_bandwidth(config) ? config : null;
 }
 
@@ -966,16 +969,26 @@ function parse_mihomo_yaml(text) {
 	if (type(text) !== 'string' || index(text, 'proxies:') === -1)
 		return null;
 
-	let proxies = null, complete = true, inline_empty = false, list_indent = null;
+	let proxies = null, complete = true, inline_empty = false;
+	let root_indent = null, list_indent = null;
 	for (let raw in split(text, '\n')) {
 		const line = trim(raw);
 		if (!line || substr(line, 0, 1) === '#')
 			continue;
+		if (line in ['...', '---']) {
+			if (proxies !== null)
+				break;
+			root_indent = null;
+			continue;
+		}
 
 		const indent = length(raw) - length(ltrim(raw));
-		const top_level = indent === 0;
+		if (root_indent === null)
+			root_indent = indent;
+		const root_key = indent === root_indent &&
+			match(line, /^([a-zA-Z0-9_][a-zA-Z0-9_.-]*|"[^"]+"|'[^']+'):([ \t]|$)/);
 		if (proxies === null) {
-			if (top_level && match(line, /^proxies:([ \t]|$)/)) {
+			if (root_key && root_key[1] === 'proxies') {
 				proxies = [];
 				inline_empty = !!match(line, /^proxies:[ \t]*\[\][ \t]*(#.*)?$/);
 				complete = inline_empty || !!match(line, /^proxies:[ \t]*(#.*)?$/);
@@ -984,14 +997,12 @@ function parse_mihomo_yaml(text) {
 		}
 
 		/* An indentless sequence is valid. A peer mapping key ends the list. */
-		if (top_level && match(line, /^proxies:([ \t]|$)/)) {
-			complete = false;
+		if (root_key) {
+			complete = complete && root_key[1] !== 'proxies';
 			break;
 		}
-		if (top_level && (line in ['...', '---'] || match(line, /^[a-zA-Z0-9_][a-zA-Z0-9_.-]*:([ \t]|$)/)))
-			break;
 
-		if (list_indent === null && match(line, /^-([ \t]|\{|$)/))
+		if (list_indent === null && indent >= root_indent && match(line, /^-([ \t]|\{|$)/))
 			list_indent = indent;
 		const m = !inline_empty && indent === list_indent && match(line, /^-\s*(\{.*\})\s*$/);
 		let obj;
@@ -1036,6 +1047,24 @@ function load_subscription(url) {
 	return { nodes: text ? split(trim(text), '\n') : [], complete: true };
 }
 
+function subscription_node_id(group, label, occurrence) {
+	return md5(group + ':' + label + (occurrence > 1 ? ':' + occurrence : ''));
+}
+
+function mark_confirmed_updates(group, nodes, label_counts) {
+	for (let section_id in nodes) {
+		const node = nodes[section_id];
+		if (label_counts[node.label] !== 1 || uci.get(uciconfig, section_id, 'grouphash') !== group)
+			continue;
+		/* The legacy ID cannot distinguish a literal ':2' from the second occurrence. */
+		if (match(node.label, /:([2-9]|[1-9][0-9]+)$/))
+			continue;
+		const second_id = subscription_node_id(group, node.label, 2);
+		if (uci.get(uciconfig, second_id, 'grouphash') !== group)
+			node.__refresh_existing = true;
+	}
+}
+
 function main() {
 	const seen_urls = {};
 	let source_number = 0, partial_mihomo = false;
@@ -1060,17 +1089,31 @@ function main() {
 
 			const total = length(subscription.nodes);
 			let count = 0, parse_complete = subscription.complete;
+			const mihomo = subscription.format === 'mihomo';
+			/* Unread entries or missing labels can hide another occurrence. */
+			let known_labels = mihomo && subscription.complete;
+			const label_counts = {};
 			const label_occurrences = {};
 			const seen_configs = {};
 			for (let i = 0; i < total; i++) {
 				const node = subscription.nodes[i];
 				subscription.nodes[i] = null;
+				if (mihomo) {
+					const label = node?.name;
+					if (type(label) !== 'string' || !trim(label)) {
+						parse_complete = false;
+						known_labels = false;
+						continue;
+					}
+					if (known_labels)
+						label_counts[label] = (label_counts[label] || 0) + 1;
+				}
 				try {
 					let config;
 					if (!isEmpty(node))
 						config = parse_uri(node, subscription.format);
 					if (isEmpty(config)) {
-						if (subscription.format === 'mihomo')
+						if (mihomo)
 							parse_complete = false;
 						continue;
 					}
@@ -1087,8 +1130,7 @@ function main() {
 					else {
 						const occurrence = (label_occurrences[label] || 0) + 1;
 						label_occurrences[label] = occurrence;
-						const nameHash = md5(groupHash + ':' + label +
-							(occurrence > 1 ? ':' + occurrence : ''));
+						const nameHash = subscription_node_id(groupHash, label, occurrence);
 
 						if (cached_group[nameHash]) {
 							log(sprintf('Skipping duplicate node: %s.', config.label));
@@ -1114,12 +1156,14 @@ function main() {
 				}
 			}
 			reconcile_group[groupHash] = parse_complete;
+			if (!parse_complete && known_labels)
+				mark_confirmed_updates(groupHash, cached_group, label_counts);
 
 			if (count == 0)
 				log(sprintf('No valid node found in %s.', source));
 			else
 				log(sprintf('Successfully fetched %s nodes of total %s from %s.', count, total, source));
-			if (!parse_complete && subscription.format === 'mihomo') {
+			if (!parse_complete && mihomo) {
 				log(sprintf('Mihomo proxy list in %s was only partially parsed; preserving unmatched nodes.', source));
 				/* LuCI consumes this marker. Keep URLs and response data off stdout. */
 				if (!partial_mihomo) {
@@ -1144,10 +1188,12 @@ function main() {
 			(length(cached_group) === 0 || reconcile_group[cfg.grouphash] !== true));
 	});
 	for (let node in node_result) {
-		/* An unread entry can shift the occurrence numbers of repeated labels. */
-		if (reconcile_group[node.grouphash] !== true && uci.get(uciconfig, node.__section_id) === ucinode)
-			node.isExisting = true;
-		else
+		if (reconcile_group[node.grouphash] !== true && uci.get(uciconfig, node.__section_id) === ucinode) {
+			if (node.__refresh_existing)
+				node.label = uci.get(uciconfig, node.__section_id, 'label');
+			else
+				node.isExisting = true;
+		} else
 			node.label = reserveUniqueLabel(label_state.used, node.label, node.__section_id);
 	}
 
@@ -1166,18 +1212,17 @@ function main() {
 			return null;
 		}
 
-		/* Empty object - failed to fetch nodes */
 		const cached_group = node_cache[cfg.grouphash];
-		if (!cached_group || length(cached_group) === 0 || reconcile_group[cfg.grouphash] !== true)
+		const next = cached_group[cfg['.name']];
+		if (!length(cached_group) || (reconcile_group[cfg.grouphash] !== true && !next?.__refresh_existing))
 			return null;
 
-		if (!cached_group[cfg['.name']]) {
+		if (!next) {
 			uci.delete(uciconfig, cfg['.name']);
 			removed++;
 
 			log(sprintf('Removing node: %s.', cfg.label || cfg['.name']));
 		} else {
-			const next = cached_group[cfg['.name']];
 			let changed = false;
 			for (let option in keys(cfg))
 				if (!match(option, /^\./) && !(option in next) &&

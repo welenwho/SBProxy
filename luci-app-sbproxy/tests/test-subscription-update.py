@@ -237,7 +237,10 @@ case "$url" in
     *) exit 1 ;;
 esac
 ''')
-        executable(self.bin / 'validate_data', '#!/bin/sh\ntest -n "$2"\n')
+        executable(self.bin / 'validate_data', '''#!/bin/sh
+case "$1:$2" in host:*' '*|host:*/*) exit 1 ;; esac
+test -n "$2"
+''')
 
     def prepare(self, *urls):
         self.config.write_text(json.dumps({
@@ -479,6 +482,83 @@ esac
             key = node_id(SOURCE_A, label)
             self.assertEqual(state[key], old[key])
         self.assertIn(node_id(SOURCE_A, 'new'), state)
+
+    def test_partial_mihomo_updates_only_confirmed_existing_nodes(self):
+        self.prepare(SOURCE_A, SOURCE_B)
+        self.response(proxy_list(mihomo('working', 'old.example'), mihomo('keep'),
+                                 mihomo('address'), mihomo('port'), mihomo('protocol'),
+                                 mihomo('shared', 'first.example'), mihomo('shared', 'second.example'),
+                                 mihomo('duplicate')))
+        self.response(proxy_list(mihomo('other'), mihomo('remove-from-b')), 'b')
+        self.assert_updated()
+        self.assert_restart(True)
+        old = self.state()
+        working, keep = (node_id(SOURCE_A, label) for label in ('working', 'keep'))
+        old['config'].update(main_node=working, main_urltest_nodes=[working, keep])
+        old['routing'] = {'.type': 'routing_node', 'enabled': '1', 'node': 'urltest', 'urltest_nodes': [keep]}
+        old['diversion'] = {'.type': 'domain_route', 'enabled': '1', 'node': keep}
+        old[working]['domain_strategy'] = 'ipv4_only'
+        old[working]['label'] = 'Working local display'
+        self.config.write_text(json.dumps(old))
+
+        self.response(proxy_list(mihomo('working', 'new.example'), {'name': 'keep', 'type': 'direct'},
+                                 mihomo('address', 'bad host'), {**mihomo('port'), 'port': 65536},
+                                 {'name': 'protocol', 'type': 'fixture-unsupported'},
+                                 mihomo('shared', 'second-new.example'),
+                                 mihomo('shared:2', 'wrong.example'),
+                                 mihomo('duplicate', 'duplicate-new.example'),
+                                 {'name': 'duplicate', 'type': 'direct'}))
+        self.response(proxy_list(mihomo('other', 'other-new.example')), 'b')
+        self.assert_updated(stdout='partial-mihomo\n')
+        self.assert_restart(True)
+        partial = self.state()
+        self.assertEqual(partial[working], {**old[working], 'address': 'new.example'})
+        for label in ('keep', 'address', 'port', 'protocol', 'shared', 'duplicate'):
+            sid = node_id(SOURCE_A, label)
+            self.assertEqual(partial[sid], old[sid])
+        second = node_id(SOURCE_A, 'shared', 2)
+        self.assertEqual(partial[second], old[second])
+        for ref in ('config', 'routing', 'diversion'):
+            self.assertEqual(partial[ref], old[ref])
+        self.assertNotIn(node_id(SOURCE_B, 'remove-from-b'), partial)
+        self.assertEqual(partial[node_id(SOURCE_B, 'other')]['address'], 'other-new.example')
+
+        for unknown in ({'type': 'direct'}, {'type': 'http', 'server': 'unnamed.example', 'port': 443}):
+            with self.subTest(unknown=unknown):
+                self.response(proxy_list(mihomo('working', 'unsafe.example'), unknown))
+                self.assert_updated(stdout='partial-mihomo\n')
+                self.assert_restart(False)
+                self.assertEqual(self.state(), partial)
+
+        self.response(proxy_list(mihomo('working', 'final.example')))
+        self.assert_updated()
+        self.assert_restart(True)
+        complete = self.state()
+        self.assertEqual(complete[working]['address'], 'final.example')
+        self.assertEqual(complete['config']['main_node'], working)
+        self.assertEqual(complete['config']['main_urltest_nodes'], [working])
+        self.assertNotIn(keep, complete)
+
+    def test_mihomo_root_indentation_and_same_level_sequence(self):
+        self.prepare(SOURCE_A)
+        self.response('# provider comment\n  proxies:\n    - ' + json.dumps(mihomo('root'))
+                      + '\n  proxy-groups: []\n')
+        self.assert_updated()
+        self.assert_restart(True)
+        self.assertIn(node_id(SOURCE_A, 'root'), self.state())
+
+        self.response('  metadata:\n    proxies:\n      - ' + json.dumps(mihomo('nested-before'))
+                      + '\n  proxies: # provider list\n  - ' + json.dumps(mihomo('same-level'))
+                      + '\n  "proxy-groups":\n    proxies:\n      - ' + json.dumps(mihomo('nested-after')) + '\n')
+        self.assert_updated()
+        self.assert_restart(True)
+        self.assertEqual(len(self.state()), 3)
+        self.assertIn(node_id(SOURCE_A, 'same-level'), self.state())
+
+        self.response('# provider comment\n  metadata:\n    proxies:\n      - ' + json.dumps(mihomo('only-nested')) + '\n')
+        self.assert_updated(code=1)
+        self.assert_restart(False)
+        self.assertNotIn(node_id(SOURCE_A, 'only-nested'), self.state())
 
     def test_empty_failed_and_wholly_unreadable_sources(self):
         self.prepare(SOURCE_A, SOURCE_B)

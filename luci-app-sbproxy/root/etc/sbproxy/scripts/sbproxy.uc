@@ -80,7 +80,8 @@ export function wGET(url, ua, proxyUrl) {
 	if (isBinary(output))
 		return null;
 
-	return trim(output);
+	/* YAML can indent the root mapping, including its first line. */
+	return rtrim(output);
 };
 
 export function defaultMemoryGuardLimit() {
