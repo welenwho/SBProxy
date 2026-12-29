@@ -89,7 +89,7 @@
 }
 
 .sbp-page--server .sbp-server-name {
-	max-inline-size: min(100%, 22rem);
+	max-inline-size: 22rem;
 }
 
 .sbp-page--server .sbp-server-name > summary {
@@ -107,6 +107,12 @@
 
 .sbp-page--server .sbp-server-modal-name {
 	margin-block: .15rem .5rem;
+}
+
+@media (min-width: 601px) and (pointer: fine) {
+	.sbp-page--server .sbp-settings-grid .cbi-section-actions > .sbp-actions {
+		flex-wrap: nowrap;
+	}
 }
 
 @media (max-width: 600px), (pointer: coarse) {
