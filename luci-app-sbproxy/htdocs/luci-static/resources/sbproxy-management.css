@@ -94,11 +94,6 @@
 	display: none !important;
 }
 
-.sbp-management-modal :is(button, summary):focus-visible {
-	outline: 2px solid currentColor;
-	outline-offset: 2px;
-}
-
 @media (max-width: 600px), (pointer: coarse) {
 	.sbp-management-modal .sbp-management-facts {
 		grid-template-columns: minmax(0, 1fr);
@@ -109,17 +104,11 @@
 		margin-block-end: .3rem;
 	}
 
-	.sbp-management-modal .sbp-management-actions .btn,
 	.sbp-management-modal summary {
 		min-height: 44px;
 		box-sizing: border-box;
 	}
 
-	.sbp-page--tailscale .sbp-actions a.btn {
-		display: inline-flex;
-		align-items: center;
-		box-sizing: border-box;
-	}
 }
 
 @media (max-width: 600px) {

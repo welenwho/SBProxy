@@ -524,11 +524,19 @@ function renderRuntimeLogs(readonly) {
 		if (clear.disabled)
 			return;
 		const source = active;
+		const cancel = E('button', {
+			class: 'btn cbi-button', type: 'button', 'data-modal-cancel': true,
+			click: () => {
+				ui.hideModal();
+				clear.focus();
+			}
+		}, _('Cancel'));
 		async function cleanLog() {
 			ui.hideModal();
 			revision++;
 			source.cleaning = true;
 			clear.disabled = true;
+			picker.focus();
 			setText(source.actionMessage, '');
 			try {
 				const result = await callLogClean(source.id);
@@ -547,12 +555,13 @@ function renderRuntimeLogs(readonly) {
 		}
 		ui.showModal(_('Clean log'), [
 			E('p', _('Clear the %s log?').format(source.label)),
-			E('div', { class: 'right' }, [
-				E('button', { class: 'btn cbi-button', type: 'button', 'data-modal-cancel': true, click: ui.hideModal }, _('Cancel')),
+			E('div', { class: 'button-row' }, [
+				cancel,
 				' ',
 				E('button', { class: 'btn cbi-button cbi-button-negative', type: 'button', click: cleanLog }, _('Clean log'))
 			])
-		]);
+		], 'sbp-dialog');
+		cancel.focus();
 	});
 	return logs;
 }

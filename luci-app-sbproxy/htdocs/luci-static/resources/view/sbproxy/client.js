@@ -213,7 +213,7 @@ return view.extend({
 	},
 
 	render(data) {
-		sbpUI.loadStyles();
+		sbpUI.loadStyles('sbproxy/settings');
 		let m, s, o, ss, so;
 
 		let features = data[1],

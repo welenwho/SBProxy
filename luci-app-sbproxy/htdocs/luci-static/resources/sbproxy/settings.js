@@ -135,10 +135,7 @@ function mapLayout(map, view, arrange) {
 return baseclass.extend({
 	render(map, view, arrange) {
 		mapLayout(map, view, arrange);
-		return map.render().then(root => E('div', {}, [
-			E('link', { rel: 'stylesheet', href: L.resource('sbproxy/settings.css') }),
-			root
-		]));
+		return map.render();
 	},
 
 	addStatus(map, instance, version, loadInfo) {
@@ -292,7 +289,7 @@ return baseclass.extend({
 						})
 					}, [_('Delete')])
 				])
-			]);
+			], 'sbp-dialog');
 		};
 	},
 

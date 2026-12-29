@@ -80,11 +80,6 @@
 	min-inline-size: min(100%, calc(100vw - 3rem));
 }
 
-:is(.sbp-page--client, .sbp-page--server) :is(button, a, input, textarea, select, summary, .cbi-dropdown):focus-visible {
-	outline: 2px solid var(--sbp-accent, currentColor);
-	outline-offset: 2px;
-}
-
 @media (max-width: 600px), (pointer: coarse) {
 	:is(.sbp-page--client, .sbp-page--server) .cbi-tabmenu li {
 		height: auto;
@@ -114,7 +109,6 @@
 		flex-basis: 50%;
 	}
 
-	:is(.sbp-page--client, .sbp-page--server) .sbp-settings-grid .cbi-section-actions .cbi-button,
 	:is(.sbp-page--client, .sbp-page--server) .cbi-value-field :is(select, .cbi-dropdown),
 	:is(.sbp-page--client, .sbp-page--server) .cbi-value-field .cbi-checkbox {
 		min-block-size: 44px;

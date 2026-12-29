@@ -11,11 +11,23 @@
 	min-inline-size: 0;
 }
 
+:where(.sbp-page, .sbp-dialog, .cbi-modal:has(> .sbp-page), #view:has(> .sbp-page) > .cbi-page-actions) {
+	--sbp-action-ink: #12528c;
+	--sbp-positive-ink: #176743;
+	--sbp-negative-ink: #9e342c;
+}
+
 @media (prefers-color-scheme: dark) {
 	:root:not([data-darkmode="false"]) .sbp-page {
 		--sbp-success: #7fdbb1;
 		--sbp-error: #ffa8a4;
 		--sbp-warning: #f7d28d;
+	}
+
+	:root:not([data-darkmode="false"]) :where(.sbp-page, .sbp-dialog, .cbi-modal:has(> .sbp-page), #view:has(> .sbp-page) > .cbi-page-actions) {
+		--sbp-action-ink: #8ac6e5;
+		--sbp-positive-ink: #84d9ae;
+		--sbp-negative-ink: #ffa59f;
 	}
 }
 
@@ -23,6 +35,28 @@
 	--sbp-success: #7fdbb1;
 	--sbp-error: #ffa8a4;
 	--sbp-warning: #f7d28d;
+}
+
+:root[data-darkmode="true"] :where(.sbp-page, .sbp-dialog, .cbi-modal:has(> .sbp-page), #view:has(> .sbp-page) > .cbi-page-actions) {
+	--sbp-action-ink: #8ac6e5;
+	--sbp-positive-ink: #84d9ae;
+	--sbp-negative-ink: #ffa59f;
+}
+
+/* Bootstrap uses these tokens for the native outlined and filled buttons. */
+:where(.sbp-page, .sbp-dialog, .cbi-modal:has(> .sbp-page), #view:has(> .sbp-page) > .cbi-page-actions) :is(.btn, .cbi-button) {
+	--primary-color-high: var(--sbp-action-ink);
+	--primary-color-medium: #245c89;
+	--primary-color-low: #16466e;
+	--on-primary-color: #fff;
+	--success-color-high: var(--sbp-positive-ink);
+	--success-color-medium: #246644;
+	--success-color-low: #194e33;
+	--on-success-color: #fff;
+	--error-color-high: var(--sbp-negative-ink);
+	--error-color-medium: #a43c35;
+	--error-color-low: #7b2c28;
+	--on-error-color: #fff;
 }
 
 .sbp-page :is(.sbp-toolbar, .sbp-actions, .sbp-field) {
@@ -167,16 +201,26 @@
 	gap: .35rem;
 }
 
-.sbp-page :is(.sbp-toolbar, .sbp-actions, .sbp-field) :is(button, a, input, select):focus-visible,
-.sbp-page :is(.sbp-disclosure > summary, .sbp-output):focus-visible {
-	outline: 2px solid var(--sbp-accent);
+:where(.sbp-page, .sbp-dialog, .cbi-modal:has(> .sbp-page), #view:has(> .sbp-page) > .cbi-page-actions)
+	:is(button, a, input, textarea, select, summary, .cbi-dropdown, .sbp-output):focus-visible {
+	outline: 2px solid var(--sbp-action-ink);
 	outline-offset: 2px;
 }
 
 @media (max-width: 600px), (pointer: coarse) {
-	.sbp-page :is(.sbp-toolbar, .sbp-actions, .sbp-field) :is(button, .cbi-button, select, label),
+	:where(.sbp-page, .sbp-dialog, .cbi-modal:has(> .sbp-page), #view:has(> .sbp-page) > .cbi-page-actions) :is(.btn, .cbi-button),
+	.sbp-page :is(.sbp-toolbar, .sbp-actions, .sbp-field) :is(select, label),
 	.sbp-page .sbp-disclosure > summary {
 		box-sizing: border-box;
 		min-block-size: 44px;
+	}
+
+	:where(.sbp-page, .sbp-dialog, .cbi-modal:has(> .sbp-page), #view:has(> .sbp-page) > .cbi-page-actions) :is(.btn, .cbi-button) {
+		min-inline-size: 44px;
+	}
+
+	.sbp-page a.btn {
+		display: inline-flex;
+		align-items: center;
 	}
 }

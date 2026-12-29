@@ -362,7 +362,7 @@ function showTailscalePeerDetails(peer, opener, canWrite) {
 	ui.showModal(_('Peer Details'), [
 		E('p', {}, E('strong', {}, peer.host_name || peer.dns_name || peer.address)),
 		actions([retry, canWrite ? test : null, close]), output, content
-	], 'sbp-management-modal');
+	], 'sbp-management-modal', 'sbp-dialog');
 	close.focus();
 	load();
 }
@@ -442,7 +442,7 @@ function tailscaleDashboard(config, canWrite, refresh) {
 		ui.showModal(_('Log out'), [
 			E('p', {}, _('Logging out disconnects this device from the Tailnet. Sign in again to restore access.')),
 			message, actions([cancel, confirm])
-		], 'sbp-management-modal');
+		], 'sbp-management-modal', 'sbp-dialog');
 		cancel.focus();
 	}
 
@@ -551,7 +551,7 @@ return view.extend({
 	},
 
 	render(data) {
-		sbpUI.loadStyles();
+		sbpUI.loadStyles('sbproxy-management');
 		let m, s, o, subnetRouteOption, advertiseRouteOption, exitNodeOption;
 		const features = data[1];
 		const tailscaleStatus = data[3] || {};
@@ -1233,7 +1233,6 @@ return view.extend({
 			if (typeof tailscaleStatus.enabled === 'boolean')
 				dashboard.update(tailscaleStatus);
 			return E('div', { 'class': 'sbp-page sbp-page--tailscale' }, [
-				E('link', { 'rel': 'stylesheet', 'href': L.resource('sbproxy-management.css') }),
 				E('h2', {}, _('Virtual Networking')),
 				dashboard.node,
 				E('section', { 'class': 'sbp-section', 'aria-labelledby': 'tailscale-settings' }, [

@@ -350,7 +350,7 @@ return view.extend({
 			E('p', { 'class': 'alert-message warning' },
 				_('SBProxy will be restarted if it is currently running. Network access may pause briefly.')),
 			E('div', { 'class': 'right sbp-actions sbp-management-actions' }, [cancel, proceed])
-		], 'sbp-management-modal');
+		], 'sbp-management-modal', 'sbp-dialog');
 		cancel.focus();
 	},
 
@@ -603,7 +603,7 @@ return view.extend({
 	},
 
 	render([status, latest, resourceStatus]) {
-		sbpUI.loadStyles();
+		sbpUI.loadStyles('sbproxy-management');
 		this.status = status;
 		this.canWrite = !!L.hasViewPermission();
 		this.monitorToken = 0;
@@ -657,7 +657,6 @@ return view.extend({
 		});
 
 		return E('div', { 'class': 'sbp-page sbp-page--core' }, [
-			E('link', { 'rel': 'stylesheet', 'href': L.resource('sbproxy-management.css') }),
 			E('h2', {}, _('Version Management')),
 			source, availability, actions(refresh), this.operationSection,
 			...this.components.map(component => component.node),

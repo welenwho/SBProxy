@@ -24,6 +24,7 @@ function E(tag, attributes = {}, children = []) {
 				rendered.push(value);
 		},
 		addEventListener(event, handler) { this[event] = handler; },
+		focus() {},
 		appendChild(child) { this.children.push(child); },
 		prepend(child) { this.children.unshift(child); }
 	};
