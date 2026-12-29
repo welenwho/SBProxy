@@ -382,9 +382,9 @@ function renderTailscalePeers(status, canWrite) {
 		const details = button(_('Details'), () => showTailscalePeerDetails(peer, details, canWrite));
 		details.setAttribute('aria-label', _('%s — %s').format(name, _('Details')));
 		details.dataset.peerAddress = peer.address || '';
-		return E('li', { 'class': 'sbp-management-row' }, [
+		return E('li', { 'class': 'sbp-management-row sbp-tailscale-peer' }, [
 			E('div', {}, [
-				E('strong', {}, name),
+				E('strong', { 'class': 'sbp-tailscale-peer-name' }, name),
 				E('div', { 'class': 'sbp-meta' }, [
 					peer.online ? _('Online') : _('Offline'), peer.address ? ' · ' + peer.address : ''
 				])

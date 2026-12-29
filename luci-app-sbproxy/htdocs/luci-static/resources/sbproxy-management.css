@@ -26,6 +26,11 @@
 	min-width: 0;
 }
 
+.sbp-page--tailscale .sbp-tailscale-peer {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .sbp-management-modal .sbp-management-actions {
 	display: flex;
 	flex-wrap: wrap;
@@ -114,5 +119,14 @@
 		display: inline-flex;
 		align-items: center;
 		box-sizing: border-box;
+	}
+}
+
+@media (max-width: 600px) {
+	.sbp-page--tailscale .sbp-tailscale-peer-name {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 }
