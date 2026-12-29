@@ -3,18 +3,36 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../htdocs/luci-static/resources/view/sbproxy/node.js', import.meta.url), 'utf8');
 const between = (start, end) => source.slice(source.indexOf(start), source.indexOf(end));
-const { getNodeSources, chooseNodeSource, filterNodeList, createNodeProbeController, NodePage, guardSubscriptionTouchRemoval } = Function('_', 'sb', 'L', 'uci', 'fs', 'window',
+let focused, modalContent;
+function setChildren(node, children) {
+	// LuCI 23.05 converts null and undefined array entries to visible text.
+	assert.ok(children.every(child => child != null), 'Rendered children cannot include null or undefined');
+	node.children = children;
+}
+function element(tag, attrs = {}, children = []) {
+	const node = { tag, attrs, focus() { focused = this; }, appendChild(child) { this.children.push(child); } };
+	setChildren(node, children);
+	return node;
+}
+const ui = {
+	showModal(_title, children) {
+		modalContent = children[0];
+		return { querySelector: () => element('h4'), setAttribute() {} };
+	},
+	hideModal() { modalContent = null; }
+};
+const { getNodeSources, chooseNodeSource, filterNodeList, createNodeProbeController, NodePage, guardSubscriptionTouchRemoval } = Function('_', 'sb', 'L', 'uci', 'fs', 'window', 'E', 'dom', 'ui',
 	between('async function runNodeLatencyBatches', 'function allowInsecureConfirm') +
 	between('const NODE_LATENCY_ROW_STATES', 'function renderNodeSettings') +
-	between('const MANUAL_SOURCE', 'function nodeButton') +
+	between('const MANUAL_SOURCE', 'function createConfigDraft') +
 	between('function guardSubscriptionTouchRemoval', 'function renderSubscriptionSettings') +
-	between('async function runSubscriptionUpdate', 'function formatNodeProtocol') +
+	between('async function runSubscriptionUpdate', 'return view.extend({') +
 	'\nreturn { getNodeSources, chooseNodeSource, filterNodeList, createNodeProbeController, NodePage, guardSubscriptionTouchRemoval };')(
 		value => value, { calcStringMD5: value => value },
 		{ resolveDefault: (promise, fallback) => promise.catch(() => fallback) },
 		{ changes: async () => ({ sbproxy: [['set', 'subscription', 'subscription_url']] }) },
 		{ exec: () => assert.fail('An unapplied draft must never start an update') },
-		{ clearTimeout, getComputedStyle: () => ({ width: '44px' }) });
+		{ clearTimeout, getComputedStyle: () => ({ width: '44px' }) }, element, { content: setChildren }, ui);
 
 const a = 'https://main.example.invalid/list';
 const b = 'https://backup.example.invalid/list';
@@ -103,7 +121,47 @@ function tap(start, end, click, pointerType) {
 	return prevented;
 }
 assert.equal(tap(328, 328, 339, 'touch'), true);
+assert.equal(tap(328, 328, 328, 'touch'), true);
 assert.equal(tap(348, 328, 339, 'touch'), true);
 assert.equal(tap(348, 348, 348, 'touch'), false);
 assert.equal(tap(348, 348, 348, 'mouse'), false);
-console.log('Node source, filtered probes, staged updates and accurate touch removal passed');
+String.prototype.format = function (value) { return this.replace('%s', value); };
+const renderPage = Object.assign(Object.create(NodePage.prototype), {
+	catalog: { byId }, summary: element('div'), rows: new Map(),
+	latencyLabel: () => element('span'), probes: {}
+});
+for (const [mode, mainId, automatic, locate] of [
+	['custom', 'a1', undefined, false], ['global', 'nil', undefined, false],
+	['global', 'missing', undefined, false], ['global', 'urltest', undefined, false],
+	['global', 'urltest', null, false], ['global', 'urltest', 'a1', true],
+	['disabled', 'urltest', undefined, false], ['bypass_mainland_china', 'a1', undefined, true]
+]) {
+	Object.assign(renderPage, { mode, mainId, automatic });
+	renderPage.renderSummary();
+	assert.equal(renderPage.summary.children.some(child => child.tag === 'button'), locate);
+}
+for (const [mode, readonly, mainId, actions] of [
+	['custom', false, 'a1', ['Test']], ['global', true, 'nil', ['Test']],
+	['global', false, 'a1', ['Test', 'Selected']], ['disabled', false, 'nil', ['Test', 'Select']]
+]) {
+	Object.assign(renderPage, { mode, readonly, mainId });
+	const row = renderPage.renderRow(byId.get('a1'));
+	assert.deepEqual(row.children.at(-1).children.map(control => control.children[0]), actions);
+}
+const opener = element('button');
+const content = element('p');
+let submitted = false;
+for (const action of [undefined, { label: 'Delete', run: () => { submitted = true; } }]) {
+	renderPage.showDialog('Title', content, () => opener, action);
+	const controls = modalContent.children.at(-1);
+	assert.ok(controls.attrs.class.split(' ').includes('right'));
+	assert.equal(controls.children.length, action ? 2 : 1);
+	const cancel = controls.children[0];
+	assert.equal(cancel.attrs['data-modal-cancel'], true);
+	assert.equal(focused, cancel);
+	await cancel.attrs.click();
+	assert.equal(modalContent, null);
+	assert.equal(focused, opener);
+	assert.equal(submitted, false);
+}
+console.log('Node source, filtered probes, staged updates, touch removal and LuCI 23.05 dialog/rendering contracts passed');

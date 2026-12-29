@@ -1685,9 +1685,9 @@ function guardSubscriptionTouchRemoval(list) {
 	list.addEventListener('click', event => {
 		if (event.pointerType !== 'touch' && !(touch && event.detail && !event.pointerType))
 			return;
-		// The browser can shift a touch-generated click toward LuCI's remove affordance.
-		const item = removeTarget(event);
-		if (item && (item !== touch?.start || item !== touch?.end))
+		// Older LuCI removes on any row click, and browsers can adjust touch click coordinates.
+		const item = event.target.closest('.item');
+		if (item?.parentElement === list && (item !== touch?.start || item !== touch?.end))
 			event.stopImmediatePropagation();
 		touch = null;
 	}, true);
@@ -1951,10 +1951,10 @@ class NodePage {
 					summary.item ? E('span', {}, [ summary.item.source.title ]) : null,
 					this.summaryDelay,
 					E('span', {}, [ summary.modeName ])
-				])
-			]),
+				].filter(Boolean))
+			].filter(Boolean)),
 			id ? nodeButton(_('Locate node'), () => this.locateNode(id)) : null
-		]);
+		].filter(Boolean));
 		this.summaryId = id;
 	}
 
@@ -2065,7 +2065,7 @@ class NodePage {
 			E('div', { class: 'sbp-node-identity' }, [ details ]),
 			delay,
 			E('div', { class: 'sbp-actions sbp-node-row-actions' }, [test,
-				switchNode || (isMain ? E('span', { class: 'sbp-node-chosen' }, [ _('Selected') ]) : null)])
+				switchNode || (isMain ? E('span', { class: 'sbp-node-chosen' }, [ _('Selected') ]) : null)].filter(Boolean))
 		]);
 	}
 
@@ -2400,9 +2400,10 @@ class NodePage {
 				submit.disabled = close.disabled = false;
 			}
 		}, action.style || 'action important');
+		// LuCI 23.05 uses the first button inside .right for Escape.
 		const modal = ui.showModal(null, [
 			E('div', { class: 'sbp-page sbp-page--node sbp-node-dialog' }, [content, error,
-				E('div', { class: 'button-row sbp-actions' }, [ close, submit ])])
+				E('div', { class: 'right button-row sbp-actions' }, [ close, submit ].filter(Boolean))])
 		], 'sbp-node-modal');
 		const heading = modal.querySelector('h4');
 		heading.id = 'sbp-node-dialog-title';
@@ -2567,7 +2568,7 @@ class NodePage {
 			all ? E('p', {}, [ _('Subscription URLs and manual nodes are kept.') ]) : null,
 			affectsMain ? E('p', {}, [all ? _('This clears the configured main node.') : _('The configured main node will change to an available node or be cleared.')]) : null,
 			E('p', {}, [ _('Node groups and routing rules that use these nodes may be affected. Changes take effect when applied.') ])
-		]);
+		].filter(Boolean));
 		this.showDialog(all ? _('Remove subscription nodes') : _('Remove node'), content,
 			() => all ? opener : this.rowFocus(ids[0]), {
 				label: _('Delete'), style: 'remove', run: () => this.withMutation(() => this.persist(() => {
