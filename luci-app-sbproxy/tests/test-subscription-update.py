@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the update entry point using only temporary config and service fixtures."""
 import base64
+import fcntl
 import hashlib
 import json
 import os
@@ -10,6 +11,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from zipfile import ZipFile
 
 
 SCRIPTS = Path(__file__).resolve().parents[1] / 'root/etc/sbproxy/scripts'
@@ -51,23 +53,20 @@ class UpdateFixture(unittest.TestCase):
         self.run_dir = self.root / 'run'
         self.events = self.root / 'events'
         self.log = self.run_dir / 'sbproxy.log'
-        self.wrapper = self.root / 'update_subscriptions.sh'
-        self.wrapper.write_text((SCRIPTS / self.wrapper.name).read_text()
-                                .replace('/etc/sbproxy/scripts', str(self.root))
-                                .replace('/etc/init.d/sbproxy', str(self.bin / 'service'))
-                                .replace('/var/run/sbproxy', str(self.run_dir)))
+        self.install_script(SCRIPTS / 'update_jobs.sh')
+        self.wrapper = self.install_script(SCRIPTS / 'update_subscriptions.sh')
         self.env = {**os.environ, 'PATH': str(self.bin) + ':' + os.environ['PATH'],
-                    'TEST_ROOT': str(self.root), 'SBPROXY_RESOURCES_UPDATED': '0'}
+                    'TEST_ROOT': str(self.root)}
         (self.root / 'running').touch()
         executable(self.bin / 'service', '''#!/bin/sh
 case "$1" in
 running) test -f "$TEST_ROOT/running" ;;
-restart)
-    if kill -0 "$(cat "$TEST_ROOT/parser-pid")" 2>/dev/null; then
+restart|reload)
+    if [ -f "$TEST_ROOT/parser-pid" ] && kill -0 "$(cat "$TEST_ROOT/parser-pid")" 2>/dev/null; then
         echo parser-still-running >> "$TEST_ROOT/events"
         exit 1
     fi
-    echo restart-after-parser-exit >> "$TEST_ROOT/events"
+    echo "$1-after-parser-exit" >> "$TEST_ROOT/events"
     while [ -f "$TEST_ROOT/hold-restart" ]; do sleep 0.01; done
     test ! -f "$TEST_ROOT/restart-fails"
     ;;
@@ -82,6 +81,16 @@ try:
 except BlockingIOError:
     sys.exit(1)
 ''')
+
+    def install_script(self, source):
+        target = self.root / source.name
+        executable(target, source.read_text()
+                   .replace('/etc/sbproxy/scripts', str(self.root))
+                   .replace('/etc/init.d/sbproxy', str(self.bin / 'service'))
+                   .replace('/var/run/sbproxy-resource-update', str(self.root / 'manual-result'))
+                   .replace('/var/run/sbproxy', str(self.run_dir))
+                   .replace('/usr/bin/curl', str(self.bin / 'curl')))
+        return target
 
     def update(self, **settings):
         return subprocess.run(['sh', self.wrapper], env={**self.env, **settings},
@@ -105,14 +114,12 @@ exit "${PARSER_STATUS:-0}"
 ''')
 
     def test_status_and_restart_matrix(self):
-        for parsed, resources, expected, restart in [
-            ('0', '0', 0, False), ('3', '0', 0, True), ('1', '0', 1, False),
-            ('0', '1', 0, True), ('3', '1', 0, True), ('1', '1', 1, True),
-            ('4', '1', 0, False), ('127', '1', 127, False),
+        for parsed, expected, restart in [
+            ('0', 0, False), ('3', 0, True), ('1', 1, False),
+            ('4', 0, False), ('127', 127, False),
         ]:
-            with self.subTest(parsed=parsed, resources=resources):
-                result = self.update(PARSER_STATUS=parsed, SBPROXY_RESOURCES_UPDATED=resources,
-                                     WARN='1')
+            with self.subTest(parsed=parsed):
+                result = self.update(PARSER_STATUS=parsed, WARN='1')
                 self.assertEqual(result.returncode, expected)
                 self.assertEqual(result.stdout, 'partial-mihomo\n')
                 self.assert_restart(restart)
@@ -124,7 +131,7 @@ exit "${PARSER_STATUS:-0}"
         self.assertIn('Failed to restart SBProxy', self.log.read_text())
         self.assertEqual(self.update(PARSER_STATUS='3', STOP_DURING_PARSE='1').returncode, 0)
         self.assert_restart(False)
-        self.assertEqual(self.update(PARSER_STATUS='1', SBPROXY_RESOURCES_UPDATED='1').returncode, 1)
+        self.assertEqual(self.update(PARSER_STATUS='1').returncode, 1)
         self.assert_restart(False)
 
     def test_lock_covers_application_after_parser_exit(self):
@@ -167,8 +174,23 @@ exec "$TEST_UCODE" -L "$TEST_ROOT" -L "$TEST_MODULES" "$@"
         executable(self.bin / 'curl', '''#!/bin/sh
 for url do :; done
 case "$url" in
-    https://a.example/*) cat "$TEST_ROOT/response-a" ;;
+    https://a.example/*)
+        if [ -f "$TEST_ROOT/hold-download" ]; then
+            touch "$TEST_ROOT/downloading"
+            while [ -f "$TEST_ROOT/hold-download" ]; do sleep 0.01; done
+        fi
+        cat "$TEST_ROOT/response-a"
+        ;;
     https://b.example/*) cat "$TEST_ROOT/response-b" ;;
+    */releases/latest) echo "https://resource.example/releases/tag/$(cat "$TEST_ROOT/version")" ;;
+    */commits/*.atom) echo '<updated>2026-11-18T01:02:03Z</updated>' ;;
+    *.srs\\?*|*/zip/*)
+        while [ "$1" != -o ]; do shift; done
+        case "$url" in
+            *.srs\\?*) cp "$TEST_ROOT/rule.srs" "$2" ;;
+            *) cp "$TEST_ROOT/dashboard.zip" "$2" ;;
+        esac
+        ;;
     *) exit 1 ;;
 esac
 ''')
@@ -193,6 +215,135 @@ esac
         self.assertEqual(result.stdout, stdout)
         for secret in ('private-token-a', 'private-token-b', 'private-proxy-credential'):
             self.assertNotIn(secret, log + result.stdout + result.stderr)
+
+    def prepare_cron(self, *urls):
+        self.prepare(*urls)
+        self.cron = self.install_script(SCRIPTS / 'update_crond.sh')
+        self.install_script(SCRIPTS / 'update_resources.sh')
+        self.manual_resources = self.install_script(SCRIPTS.parents[2] / 'usr/libexec/sbproxy-resource-update')
+        self.resource_dir = self.root / 'resources'
+        self.resource_result = self.run_dir / 'update_resources.result'
+        self.env.update(RUN_DIR=str(self.run_dir), RESOURCES_DIR=str(self.resource_dir),
+                        DASHBOARD_DIR=str(self.root / 'active'),
+                        SINGBOX_DASHBOARD_DIR=str(self.root / 'dashboard'),
+                        YACD_DASHBOARD_DIR=str(self.root / 'yacd'),
+                        METACUBEXD_DASHBOARD_DIR=str(self.root / 'metacubexd'),
+                        SING_BOX=str(self.bin / 'sing-box'), DASHBOARD_SELECT='/bin/false')
+        executable(self.bin / 'uci', '#!/bin/sh\nexit 1\n')
+        executable(self.bin / 'sing-box', '#!/bin/sh\n[ "$(cat "$3")" = rules ]\n')
+        (self.root / 'rule.srs').write_text('rules\n')
+        self.resource_version('20261118')
+        with ZipFile(self.root / 'dashboard.zip', 'w') as archive:
+            archive.writestr('upstream/index.html', '<html>fixture</html>')
+
+    def resource_version(self, value):
+        (self.root / 'version').write_text(value + '\n')
+
+    def scheduled_update(self):
+        return subprocess.run(['sh', self.cron], env=self.env, capture_output=True,
+                              text=True, timeout=30)
+
+    def test_scheduled_partial_resources_and_subscription_reconcile_once(self):
+        self.prepare_cron(SOURCE_A)
+        self.response(proxy_list(mihomo('old')))
+        self.assert_updated()
+        self.assert_restart(True)
+        old_id = node_id(SOURCE_A, 'old')
+        state = self.state()
+        state['config']['main_node'] = old_id
+        self.config.write_text(json.dumps(state))
+        (self.root / 'dashboard.zip').unlink()
+        self.response('proxies:\n  - name: unread\n  - ' + json.dumps(mihomo('new')) + '\n')
+        result = self.scheduled_update()
+        self.assertEqual(result.stdout, 'partial-mihomo\n', result.stderr)
+        self.assertIn('status=4\n', self.resource_result.read_text())
+        self.assertIn('failed=dashboard,yacd,metacubexd\n', self.resource_result.read_text())
+        self.assertEqual(self.state()['config']['main_node'], old_id)
+        self.assertEqual(self.state()[old_id], state[old_id])
+        self.assert_restart(True)
+        self.assertEqual(list(self.run_dir.glob('resources-update.*')), [])
+
+        self.response(proxy_list(mihomo('new')))
+        self.scheduled_update()
+        self.assertNotIn(old_id, self.state())
+        self.assertEqual(self.state()['config']['main_node'], node_id(SOURCE_A, 'new'))
+        self.assert_restart(True)
+
+    def test_scheduled_updates_apply_resources_with_failed_or_unchanged_subscriptions(self):
+        self.prepare_cron(SOURCE_A)
+        self.response(proxy_list(mihomo('unchanged')))
+        self.assert_updated()
+        self.assert_restart(True)
+        old = self.state()
+        self.scheduled_update()
+        self.assertIn('status=0\n', self.resource_result.read_text())
+        self.assert_restart(True)
+        self.assertEqual(self.state(), old)
+        self.scheduled_update()
+        self.assertIn('status=3\n', self.resource_result.read_text())
+        self.assert_restart(False)
+
+        self.resource_version('20261119')
+        self.response('[]')
+        self.assertEqual(self.scheduled_update().returncode, 1)
+        self.assertIn('status=0\n', self.resource_result.read_text())
+        self.assertIn('Subscription update failed with exit code 1.', self.log.read_text())
+        self.assert_restart(True)
+        self.assertEqual(self.state(), old)
+
+        (self.root / 'running').unlink()
+        self.resource_version('20261120')
+        self.response(proxy_list(mihomo('changed')))
+        self.scheduled_update()
+        self.assertIn('status=0\n', self.resource_result.read_text())
+        self.assert_restart(False)
+        self.assertIn(node_id(SOURCE_A, 'changed'), self.state())
+
+    def test_scheduled_resource_lock_ignores_stale_result(self):
+        self.prepare_cron(SOURCE_A)
+        self.response(proxy_list(mihomo('current')))
+        self.assert_updated()
+        self.assert_restart(True)
+        self.resource_result.write_text('status=0\ncore_updated=1\n')
+        with (self.run_dir / 'update_resources.lock').open('w') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.scheduled_update()
+        self.assert_restart(False)
+        self.assertFalse(self.resource_dir.exists())
+
+    def test_resource_jobs_do_not_apply_while_manual_subscription_parses(self):
+        self.prepare_cron(SOURCE_A)
+        self.response(proxy_list(mihomo('new')))
+        hold = self.root / 'hold-download'
+        hold.touch()
+        with subprocess.Popen(['sh', self.wrapper], env=self.env) as job:
+            try:
+                for _ in range(250):
+                    if (self.root / 'downloading').exists():
+                        break
+                    time.sleep(0.02)
+                else:
+                    self.fail('The subscription download did not start')
+                result = self.scheduled_update()
+                self.assertEqual(self.events.read_text(), 'parse\n', self.log.read_text())
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(self.resource_dir.exists())
+                manual = subprocess.run(['sh', self.manual_resources, 'geoip_cn', 'job-id'],
+                                        env=self.env, capture_output=True, text=True, timeout=30)
+                self.assertEqual(manual.returncode, 0, manual.stderr)
+                self.assertIn('status=2\n', (self.root / 'manual-result/result').read_text())
+                self.assertFalse(self.resource_dir.exists())
+            finally:
+                hold.unlink()
+            self.assertEqual(job.wait(timeout=5), 0)
+        self.assert_restart(True)
+
+    def test_scheduled_resources_reload_once_when_no_subscriptions(self):
+        self.prepare_cron()
+        self.scheduled_update()
+        self.assertEqual(self.events.read_text(), 'parse\nreload-after-parser-exit\n')
+        self.scheduled_update()
+        self.assertEqual(self.events.read_text(), 'parse\nreload-after-parser-exit\nparse\n')
 
     def test_partial_source_keeps_nodes_references_and_duplicate_ids(self):
         self.prepare(SOURCE_A + '#old-alias', SOURCE_A + '#duplicate', SOURCE_B)

@@ -3,9 +3,8 @@
 #
 # Copyright (C) 2023 ImmortalWrt.org
 
-SCRIPTS_DIR="/etc/sbproxy/scripts"
-RUN_DIR="/var/run/sbproxy"
-LOG_PATH="$RUN_DIR/sbproxy.log"
+. /etc/sbproxy/scripts/update_jobs.sh || exit 1
+lock_update_job || exit "$?"
 
 UPDATE_PROXY=""
 if [ "$(uci -q get sbproxy.subscription.update_via_proxy)" = "1" ]; then
@@ -16,34 +15,12 @@ if [ "$(uci -q get sbproxy.subscription.update_via_proxy)" = "1" ]; then
 	UPDATE_PROXY="http://127.0.0.1:$MIXED_PORT"
 fi
 
-SBPROXY_UPDATE_PROXY="$UPDATE_PROXY" "$SCRIPTS_DIR"/update_resources.sh
+SBPROXY_UPDATE_PROXY="$UPDATE_PROXY" "$SCRIPTS_DIR/update_resources.sh" 9>&-
 RESOURCE_STATUS="$?"
-CORE_RESOURCES_UPDATED=0
-DASHBOARD_UPDATED=0
-if [ "$RESOURCE_STATUS" -ne 2 ]; then
-	CORE_RESOURCES_UPDATED="$(sed -n 's/^core_updated=//p' "$RUN_DIR/update_resources.result" 2>"/dev/null")"
-	[ "$CORE_RESOURCES_UPDATED" = "1" ] || CORE_RESOURCES_UPDATED=0
-	DASHBOARD_UPDATED="$(sed -n 's/^dashboard_updated=//p' "$RUN_DIR/update_resources.result" 2>"/dev/null")"
-	[ "$DASHBOARD_UPDATED" = "1" ] || DASHBOARD_UPDATED=0
-fi
-RESOURCES_UPDATED=$((CORE_RESOURCES_UPDATED || DASHBOARD_UPDATED))
-
-SUBSCRIPTION_URLS="$(uci -q get sbproxy.subscription.subscription_url)"
-SUBSCRIPTION_STATUS=0
-if [ -n "$SUBSCRIPTION_URLS" ]; then
-	SBPROXY_RESOURCES_UPDATED="$RESOURCES_UPDATED" \
-		"$SCRIPTS_DIR"/update_subscriptions.sh || SUBSCRIPTION_STATUS="$?"
-else
-	mkdir -p "$RUN_DIR"
-	printf '%s [SUBSCRIBE] No subscription URL configured; skipping update.\n' \
-		"$(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_PATH"
+RESOURCES_UPDATED=0
+if [ "$RESOURCE_STATUS" -ne 2 ] &&
+	grep -Eq '^(core|dashboard)_updated=1$' "$RUN_DIR/update_resources.result" 2>/dev/null; then
+	RESOURCES_UPDATED=1
 fi
 
-if [ "$RESOURCES_UPDATED" -eq 1 ] && \
-	{ [ -z "$SUBSCRIPTION_URLS" ] || [ "$SUBSCRIPTION_STATUS" -eq 2 ]; } && \
-	   /etc/init.d/sbproxy running >/dev/null 2>&1; then
-	if ! /etc/init.d/sbproxy reload >/dev/null 2>&1; then
-		printf '%s [RESOURCES] Failed to reload SBProxy after updating resources.\n' \
-			"$(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_PATH"
-	fi
-fi
+run_subscription_update "$RESOURCES_UPDATED"

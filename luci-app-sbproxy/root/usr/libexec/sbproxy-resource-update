@@ -9,24 +9,28 @@ result="$(mktemp "$STATE_DIR/.result.XXXXXX")" || exit 1
 trap 'rm -f "$result" "$result.done"' EXIT
 trap 'exit 1' INT TERM
 
-proxy=""
-if [ "$(uci -q get sbproxy.subscription.update_via_proxy)" = 1 ]; then
-	port="$(uci -q get sbproxy.infra.mixed_port)"
-	case "$port" in
-	''|*[!0-9]*) port=5330 ;;
-	esac
-	proxy="http://127.0.0.1:$port"
-fi
-
-SBPROXY_UPDATE_PROXY="$proxy" /etc/sbproxy/scripts/update_resources.sh "$1" "$result"
-status="$?"
+. /etc/sbproxy/scripts/update_jobs.sh || exit 1
 apply_failed=0
-if grep -Eq '^(core|dashboard)_updated=1$' "$result" 2>/dev/null &&
-   /etc/init.d/sbproxy running >/dev/null 2>&1 &&
-   ! /etc/init.d/sbproxy reload >/dev/null 2>&1; then
-	apply_failed=1
-	printf '%s [RESOURCES] Failed to reload SBProxy after updating resources.\n' \
-		"$(date '+%Y-%m-%d %H:%M:%S')" >> /var/run/sbproxy/sbproxy.log
+if lock_update_job; then
+	proxy=""
+	if [ "$(uci -q get sbproxy.subscription.update_via_proxy)" = 1 ]; then
+		port="$(uci -q get sbproxy.infra.mixed_port)"
+		case "$port" in
+		''|*[!0-9]*) port=5330 ;;
+		esac
+		proxy="http://127.0.0.1:$port"
+	fi
+
+	SBPROXY_UPDATE_PROXY="$proxy" /etc/sbproxy/scripts/update_resources.sh "$1" "$result" 9>&-
+	status="$?"
+	if grep -Eq '^(core|dashboard)_updated=1$' "$result" 2>/dev/null &&
+	   update_service_still_running &&
+	   ! "$SERVICE" reload 9>&- >/dev/null 2>&1; then
+		apply_failed=1
+		update_log RESOURCES "Failed to reload SBProxy after updating resources."
+	fi
+else
+	status="$?"
 fi
 
 {

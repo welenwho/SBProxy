@@ -43,6 +43,10 @@ const update_proxy = (via_proxy === '1') ? `http://127.0.0.1:${mixed_port}` : nu
 
 /* UCI config end */
 
+/* The wrapper translates internal status 3 (changed) and 4 (no sources). */
+if (isEmpty(subscription_urls))
+	exit(4);
+
 /* Common var start */
 const node_cache = {},
       node_result = [],
@@ -1230,9 +1234,6 @@ function main() {
 	return config_changed ? 3 : 0;
 }
 
-/* The wrapper translates internal status 3 (changed) and 4 (no sources). */
-if (isEmpty(subscription_urls))
-	exit(4);
 try {
 	exit(main());
 } catch (e) {

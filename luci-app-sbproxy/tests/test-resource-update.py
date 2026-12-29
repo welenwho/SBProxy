@@ -102,7 +102,12 @@ case "$1" in
     reload) touch "$ROOT/reloaded"; exit "${RELOAD_STATUS:-0}" ;;
 esac
 ''')
+        common = self.executable('update-jobs', UPDATER.with_name('update_jobs.sh').read_text()
+                                 .replace('/etc/sbproxy/scripts', str(self.base))
+                                 .replace('/etc/init.d/sbproxy', str(init))
+                                 .replace('/var/run/sbproxy', str(self.run_dir)))
         self.worker = self.executable('worker', WORKER.read_text()
+                                     .replace('/etc/sbproxy/scripts/update_jobs.sh', str(common))
                                      .replace('/etc/sbproxy/scripts/update_resources.sh', str(self.updater))
                                      .replace('/etc/init.d/sbproxy', str(init))
                                      .replace('/var/run/sbproxy-resource-update', str(self.state_dir))
