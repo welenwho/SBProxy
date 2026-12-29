@@ -572,7 +572,7 @@ stop_service() {
 	rm -f "$RUN_DIR/sing-box-c.json" "$RUN_DIR/sing-box-c.json.new" \
 		"$RUN_DIR/sing-box-s.json" "$RUN_DIR/sing-box-s.json.new" \
 		"$RUN_DIR/sing-box-c.json.smart.json" "$RUN_DIR/sing-box-c.json.new.smart.json" \
-		"$RUN_DIR/sing-box-c.json.smart.json.status"
+		"$RUN_DIR/sing-box-c.json.smart.json.status" "$RUN_DIR/sing-box-c.json.smart.json.status.tmp"
 
 	if [ "$client_was_running" -eq 1 ]; then
 		rm -f "$RUN_DIR/sing-box-c.log"

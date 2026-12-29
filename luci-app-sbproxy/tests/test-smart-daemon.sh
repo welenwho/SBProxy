@@ -22,20 +22,30 @@ cat > "$TMP/bin/curl" <<'MOCK'
 url=''
 data=''
 auth=''
+read_proxy=0
 for arg do
  url="$arg"
- case "$arg" in *'"name"'*) data="$arg";; 'Authorization: '*) auth="$arg";; esac
+ case "$arg" in
+  *'"name"'*) data="$arg" ;;
+  'Authorization: '*) auth="$arg" ;;
+  *'%{http_code}'*) read_proxy=1 ;;
+ esac
 done
 [ "${MOCK_DOWN:-0}" != 1 ] || exit 7
 case "$url" in
  http://127.0.0.1:19090/*) [ "$auth" = "Authorization: Bearer dash'secret" ] || exit 22 ;;
 esac
 case "$url" in
- */proxies) echo '{"proxies":{"main-out":{"now":"fallback"}}}' ;;
  *'/delay?'*)
   case "$url" in *high%20bandwidth*) echo '{"delay":400}';; *) echo '{"delay":80}';; esac ;;
  *'/proxies/probe') printf '%s\n' "$data" > "$MOCK_TMP/probe" ;;
- *'/proxies/main-out') printf '%s\n' "$data" >> "$MOCK_TMP/switches" ;;
+ *'/proxies/main-out')
+  if [ "$read_proxy" = 1 ]; then
+   printf '{"now":"%s"}\n200' "${MOCK_CURRENT:-fallback}"
+  else
+   printf '%s\n' "$data" >> "$MOCK_TMP/switches"
+  fi ;;
+ *'/proxies/fallback') printf '{"now":"low latency"}\n200' ;;
  *'speed.cloudflare.com/__down?bytes=4194304')
   # Fast but distant: 4 MiB in 0.4 s after the first byte. Slow: a partial
   # download cut off by --max-time, which curl reports as exit 28.
@@ -95,11 +105,8 @@ ERROR [3413323730 5ms] connection: connection upload closed: read tcp 192.168.4.
 DEBUG [3413323731 0ms] router: connection closed: rejected
 ERROR [3413323732 2ms] outbound/vless[high bandwidth]: dial tcp [2001:4860::1]:443: network is unreachable
 LOG
-sed 's|"now":"fallback"|"now":"low latency"|' "$TMP/bin/curl" > "$TMP/bin/curl-active"
-chmod +x "$TMP/bin/curl-active"
-mv "$TMP/bin/curl-active" "$TMP/bin/curl"
 : > "$TMP/switches"
-PATH="$TMP/bin:$PATH" MOCK_TMP="$TMP" ucode -L "$ROOT/root/etc/sbproxy/scripts" \
+PATH="$TMP/bin:$PATH" MOCK_TMP="$TMP" MOCK_CURRENT='low latency' ucode -L "$ROOT/root/etc/sbproxy/scripts" \
  "$ROOT/root/etc/sbproxy/scripts/smart_select.uc" "$TMP/unreach-plan.json" >"$TMP/unreach-out" 2>&1 &
 pid=$!
 sleep 2
@@ -132,15 +139,19 @@ cat > "$TMP/bin/curl" <<'MOCK'
 url=''
 data=''
 auth=''
+read_proxy=0
 for arg do
  url="$arg"
- case "$arg" in *'"name"'*) data="$arg";; 'Authorization: '*) auth="$arg";; esac
+ case "$arg" in
+  *'"name"'*) data="$arg" ;;
+  'Authorization: '*) auth="$arg" ;;
+  *'%{http_code}'*) read_proxy=1 ;;
+ esac
 done
 case "$url" in
  http://127.0.0.1:19090/*) [ "$auth" = "Authorization: Bearer dash'secret" ] || exit 22 ;;
 esac
 case "$url" in
- */proxies) echo "${MOCK_PROXIES}" ;;
  *'/delay?'*)
   case "$url" in
    *welen-a*) echo '{"delay":50}' ;;
@@ -149,15 +160,25 @@ case "$url" in
    *happeny-b*) echo '{"delay":250}' ;;
    *) echo '{"delay":100}' ;;
   esac ;;
- *'/proxies/welen') printf 'welen:%s\n' "$data" >> "$MOCK_TMP/multi-switches" ;;
- *'/proxies/happeny') printf 'happeny:%s\n' "$data" >> "$MOCK_TMP/multi-switches" ;;
+ *'/proxies/welen')
+  if [ "$read_proxy" = 1 ]; then
+   printf '{"now":"%s"}\n200' "${MOCK_WELEN:-welen-a}"
+  else
+   printf 'welen:%s\n' "$data" >> "$MOCK_TMP/multi-switches"
+  fi ;;
+ *'/proxies/welen-fb') printf '{"now":"welen-a"}\n200' ;;
+ *'/proxies/happeny')
+  if [ "$read_proxy" = 1 ]; then
+   printf '{"now":"happeny-a"}\n200'
+  else
+   printf 'happeny:%s\n' "$data" >> "$MOCK_TMP/multi-switches"
+  fi ;;
  *) exit 22 ;;
 esac
 MOCK
 chmod +x "$TMP/bin/curl"
 : > "$TMP/multi-switches"
 PATH="$TMP/bin:$PATH" MOCK_TMP="$TMP" \
- MOCK_PROXIES='{"proxies":{"welen":{"now":"welen-a"},"happeny":{"now":"happeny-a"}}}' \
  ucode -L "$ROOT/root/etc/sbproxy/scripts" \
  "$ROOT/root/etc/sbproxy/scripts/smart_select.uc" "$TMP/multi-plan.json" >"$TMP/multi-out" 2>&1 &
 pid=$!
@@ -185,7 +206,6 @@ ERROR [3413323801 174ms] connection: connection download closed: remote: open co
 LOG
 : > "$TMP/multi-switches"
 PATH="$TMP/bin:$PATH" MOCK_TMP="$TMP" \
- MOCK_PROXIES='{"proxies":{"welen":{"now":"welen-a"},"happeny":{"now":"happeny-a"}}}' \
  ucode -L "$ROOT/root/etc/sbproxy/scripts" \
  "$ROOT/root/etc/sbproxy/scripts/smart_select.uc" "$TMP/multi-ambig.json" >"$TMP/multi-ambig-out" 2>&1 &
 pid=$!
@@ -203,7 +223,7 @@ cat > "$TMP/multi.log" <<'LOG'
 ERROR [3413323802 174ms] connection: connection download closed: remote: open connection to [2001:4860:482c:e00::]:443 using outbound/direct[sbp-node-direct]: dial tcp [2001:4860:482c:e00::]:443: connect: network is unreachable
 LOG
 PATH="$TMP/bin:$PATH" MOCK_TMP="$TMP" \
- MOCK_PROXIES='{"proxies":{"welen":{"now":"welen-fb"},"welen-fb":{"now":"welen-a"},"happeny":{"now":"happeny-a"}}}' \
+ MOCK_WELEN=welen-fb \
  ucode -L "$ROOT/root/etc/sbproxy/scripts" \
  "$ROOT/root/etc/sbproxy/scripts/smart_select.uc" "$TMP/multi-plan.json" >"$TMP/multi-fb-out" 2>&1 &
 pid=$!

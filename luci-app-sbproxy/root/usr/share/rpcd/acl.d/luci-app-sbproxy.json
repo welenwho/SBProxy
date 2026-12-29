@@ -3,17 +3,14 @@
 		"description": "Grant access to SBProxy configuration",
 		"read": {
 			"file": {
-				"/var/run/sbproxy/core-manager.log": [ "read" ],
-				"/var/run/sbproxy/sbproxy.log": [ "read" ],
-				"/var/run/sbproxy/sing-box-c.log": [ "read" ],
-				"/var/run/sbproxy/sing-box-s.log": [ "read" ]
+				"/var/run/sbproxy/core-manager.log": [ "read" ]
 			},
 			"ubus": {
 				"service": [ "list" ],
 				"luci-rpc": [ "getHostHints" ],
 				"luci.sbproxy": [
 					"acllist_read", "connection_check", "core_check_update", "core_status", "core_operation_status", "plugin_check_update", "current_node_get", "ingress_status",
-					"node_latency_test", "resources_get", "tailscale_peer_details", "tailscale_status",
+					"log_tail", "node_latency_test", "resources_get", "tailscale_peer_details", "tailscale_status",
 					"singbox_generator", "singbox_get_features"
 				]
 			},

@@ -7,7 +7,6 @@
 'use strict';
 'require dom';
 'require form';
-'require fs';
 'require poll';
 'require rpc';
 'require uci';
@@ -28,8 +27,6 @@ const css = '				\
 .description {				\
 	background-color: #33ccff;	\
 }';
-
-const sb_dir = '/var/run/sbproxy';
 
 const connectionSites = [
 	{ type: 'baidu', name: _('Baidu'), url: 'https://www.baidu.com/' },
@@ -214,11 +211,20 @@ function getRuntimeLog(o, name, _option_index, section_id, _in_table) {
 		});
 	}
 
+	const callLogTail = rpc.declare({
+		object: 'luci.sbproxy',
+		method: 'log_tail',
+		params: ['type', 'token'],
+		expect: { '': {} },
+		reject: true
+	});
+
 	const callLogClean = rpc.declare({
 		object: 'luci.sbproxy',
 		method: 'log_clean',
 		params: ['type'],
-		expect: { '': {} }
+		expect: { '': {} },
+		reject: true
 	});
 
 	const log_textarea = E('div', { 'id': 'log_textarea' },
@@ -229,28 +235,55 @@ function getRuntimeLog(o, name, _option_index, section_id, _in_table) {
 		}, _('Collecting data...'))
 	);
 
-	let log;
-	poll.add(L.bind(() => {
-		return fs.read_direct(String.format('%s/%s.log', sb_dir, filename), 'text')
-		.then((res) => {
-			log = E('pre', { 'wrap': 'pre' }, [
-				res.trim() || _('Log is empty.')
-			]);
+	const interval = Math.max(10, L.env.pollinterval);
+	let token = '', shown, generation = 0, cleaning = false;
+	function showLog(text) {
+		if (shown === text) return;
+		shown = text;
+		dom.content(log_textarea, E('pre', { 'wrap': 'pre' }, [text]));
+	}
+	function showLogError(error) {
+		token = '';
+		showLog(_('Unknown error: %s.').format(error));
+	}
+	poll.add(async () => {
+		if (document.hidden || cleaning) return;
+		const requested = generation;
+		try {
+			const result = await callLogTail(filename, token);
+			if (document.hidden || requested !== generation || result.busy || result.unchanged) return;
+			if (result.missing) {
+				token = '';
+				showLog(_('Log file does not exist.'));
+			} else if (typeof result.text === 'string' && result.token) {
+				token = result.token;
+				showLog(result.text.trim() || _('Log is empty.'));
+			} else {
+				showLogError(result.error || _('Failed'));
+			}
+		} catch (error) {
+			if (!document.hidden && requested === generation)
+				showLogError(error);
+		}
+	}, interval);
 
-			dom.content(log_textarea, log);
-		}).catch((err) => {
-			if (err.toString().includes('NotFoundError'))
-				log = E('pre', { 'wrap': 'pre' }, [
-					_('Log file does not exist.')
-				]);
-			else
-				log = E('pre', { 'wrap': 'pre' }, [
-					_('Unknown error: %s.').format(err)
-				]);
-
-			dom.content(log_textarea, log);
-		});
-	}));
+	async function cleanLog() {
+		generation++;
+		cleaning = true;
+		try {
+			const result = await callLogClean(filename);
+			if (!result.result) {
+				showLogError(result.error || _('Failed'));
+				return;
+			}
+			token = '';
+			showLog(_('Log is empty.'));
+		} catch (error) {
+			showLogError(error);
+		} finally {
+			cleaning = false;
+		}
+	}
 
 	return E([
 		E('style', [ css ]),
@@ -261,15 +294,13 @@ function getRuntimeLog(o, name, _option_index, section_id, _in_table) {
 				E('button', {
 					'class': 'btn cbi-button cbi-button-action',
 					'style': 'margin-left: 4px;',
-					'click': ui.createHandlerFn(this, () => {
-						return L.resolveDefault(callLogClean(filename), {});
-					})
+					'click': ui.createHandlerFn(this, cleanLog)
 				}, [ _('Clean log') ])
 			]),
 			E('div', {'class': 'cbi-section'}, [
 				log_textarea,
 				E('div', {'style': 'text-align:right'},
-					E('small', {}, _('Refresh every %s seconds.').format(L.env.pollinterval))
+					E('small', {}, _('Refresh every %s seconds.').format(interval))
 				)
 			])
 		])

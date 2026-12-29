@@ -17,6 +17,7 @@ import {
 	RUN_DIR, parseDnsServerAddress, removeBlankAttrs, renderEndpoint, renderOutbound,
 	renderNodeDomainResolver, resolveNodeDialFields, shellQuote
 } from '/etc/sbproxy/scripts/sbproxy.uc';
+import { log_names, runtimeLogTail, trimRuntimeLog } from '/etc/sbproxy/scripts/runtime_log.uc';
 
 function hasKernelModule(kmod) {
 	return (system(sprintf('[ -e "/lib/modules/$(uname -r)"/%s ]', shellQuote(kmod))) === 0);
@@ -1379,15 +1380,23 @@ const methods = {
 		}
 	},
 
+	log_tail: {
+		args: { type: 'type', token: 'token' },
+		call: function(req) {
+			const name = req.args?.type;
+			if (!(name in log_names)) return { error: 'illegal type' };
+			return runtimeLogTail(`${RUN_DIR}/${name}.log`, req.args?.token);
+		}
+	},
+
 	log_clean: {
 		args: { type: 'type' },
 		call: function(req) {
-			if (!(req.args?.type in ['sbproxy', 'sing-box-c', 'sing-box-s']))
-				return { result: false, error: 'illegal type' };
-
-			const filestat = lstat(`${RUN_DIR}/${req.args?.type}.log`);
-			if (filestat && writefile(`${RUN_DIR}/${req.args?.type}.log`, '') === null)
-				return { result: false, error: 'failed to clean log file' };
+			const name = req.args?.type;
+			if (!(name in log_names)) return { result: false, error: 'illegal type' };
+			const log = trimRuntimeLog(`${RUN_DIR}/${name}.log`, true);
+			if (log.busy || log.error)
+				return { result: false, error: log.error || 'log file is busy' };
 			return { result: true };
 		}
 	},

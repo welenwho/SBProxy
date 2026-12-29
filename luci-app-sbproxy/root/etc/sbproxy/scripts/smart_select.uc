@@ -1,8 +1,9 @@
 #!/usr/bin/ucode
 'use strict';
 
-import { readfile, writefile, popen, open, stat } from 'fs';
+import { readfile, open, popen, rename, unlink } from 'fs';
 import { urlencode } from 'luci.http';
+import { readRuntimeLogLines } from 'runtime_log';
 import {
 	observe, observeSession, createSessionLogState, consumeSessionLogLine,
 	resolveActiveNode, resolveRemoteAttributionTarget,
@@ -29,41 +30,63 @@ function run(command, allowed) {
 	const status = fd.close();
 	return status === 0 || index(allowed || [], status) >= 0 ? output : null;
 }
-function api(path, data) {
-	const command = 'curl --noproxy ' + quote('*') + ' -fsS --connect-timeout 1 --max-time 4 ' + auth +
+function api(path, data, selector_read) {
+	const command = 'curl --noproxy ' + quote('*') + (selector_read ? " -fsS -w '\\n%{http_code}'" : ' -fsS') +
+		' --connect-timeout 1 --max-time 4 ' + auth +
 		(data ? '-X PUT -H ' + quote('Content-Type: application/json') + ' --data-binary ' + quote(sprintf('%J', data)) + ' ' : '') +
 		quote(base + path);
-	const result = run(command);
+	let result = run(command, selector_read ? [22] : null);
 	if (result == null) return null;
 	if (data) return true;
+	if (selector_read) {
+		const end = length(result) - 4;
+		if (end < 0 || substr(result, end, 1) !== '\n') return null;
+		const status = substr(result, end + 1);
+		if (status === '404') return {};
+		if (status !== '200') return null;
+		result = substr(result, 0, end);
+	}
 	try { return json(result); } catch (e) { return null; }
 }
 function select(tag, node) { return api('/proxies/' + urlencode(tag), { name: node }); }
+function selector(tag) {
+	const result = api('/proxies/' + urlencode(tag), null, true);
+	return result == null ? null : { now: result.now };
+}
+/* Keep only current selections. The core's response also lists every member. */
+function selectorSnapshot() {
+	const proxies = {};
+	for (let group in plan.groups) {
+		const live = selector(group.tag);
+		if (!live) return null;
+		if (live.now == null) continue;
+		proxies[group.tag] = live;
+		if (live.now === group.fallback && !proxies[group.fallback]) {
+			const fallback = selector(group.fallback);
+			if (!fallback) return null;
+			proxies[group.fallback] = fallback;
+		}
+	}
+	return proxies;
+}
 const log_path = plan.log_path || '/var/run/sbproxy/sing-box-c.log';
 const probe_inbound = plan.probe_inbound || 'sbproxy-smart-probe-in';
-let log_offset = 0;
+let log_cursor = null;
 let log_state = createSessionLogState();
 let speed_probed_nodes = {};
 function sessionFailures(active_node) {
 	const failed = {};
-	const file = open(log_path, 'r');
-	if (!file) return failed;
-	const size = stat(log_path)?.size || 0;
-	if (log_offset > size) {
-		log_offset = 0;
-		log_state = createSessionLogState();
-	}
-	file.seek(log_offset);
-	let line;
 	/* Delay and bandwidth probes use the same outbounds. Ignore probe inbound
 	 * sessions and unrouted delay probes while attributing real user sessions. */
 	const options = { active_node, probe_inbound, speed_probed_nodes };
-	while ((line = file.read('line')) != null) {
+	const cursor = readRuntimeLogLines(log_path, log_cursor, () => {
+		log_state = createSessionLogState();
+	}, (line) => {
 		const node = consumeSessionLogLine(log_state, line, options);
 		if (node) failed[node] = true;
-	}
-	log_offset = file.tell();
-	file.close();
+	});
+	if (cursor === false) return null;
+	log_cursor = cursor;
 	speed_probed_nodes = {};
 	return failed;
 }
@@ -93,12 +116,24 @@ function speed(node) {
 	return size >= 65536 ? size / max(0.05, +parts[2] - +parts[1]) : null;
 }
 
+const status_path = plan_path + '.status';
+const status_tmp = status_path + '.tmp';
+function publishStatus() {
+	unlink(status_tmp);
+	const file = open(status_tmp, 'wx');
+	if (!file) return;
+	const data = sprintf('%J\n', states);
+	const written = file.write(data) === length(data) && file.seek(0);
+	file.close();
+	if (!written || !rename(status_tmp, status_path)) unlink(status_tmp);
+}
+
 let api_failures = 0;
 while (true) {
 	const started = time();
 	let urgent = false;
-	const snapshot = api('/proxies');
-	if (!snapshot?.proxies) {
+	const proxies = selectorSnapshot();
+	if (!proxies) {
 		/* Report a lasting outage once, so a broken selector is visible in the log. */
 		if (++api_failures === 6)
 			warn(sprintf('Smart selection: Clash API at %s is unreachable; selection is paused.\n', base));
@@ -108,14 +143,14 @@ while (true) {
 	if (api_failures >= 6)
 		warn('Smart selection: Clash API is reachable again.\n');
 	api_failures = 0;
-	const unambiguous_active = resolveRemoteAttributionTarget(plan, snapshot.proxies);
+	const unambiguous_active = resolveRemoteAttributionTarget(plan, proxies);
 	const all_sessions = sessionFailures(unambiguous_active);
 	for (let group in plan.groups) {
-		const live = snapshot.proxies[group.tag];
+		const live = proxies[group.tag];
 		if (!live) continue;
 		const state = states[group.tag] ||= { samples: {}, cursor: 0, switched: 0, bandwidth_at: 0, fallback: group.fallback };
 		const current = live.now;
-		const active_node = resolveActiveNode(group, snapshot.proxies);
+		const active_node = resolveActiveNode(group, proxies);
 		/* Four rotating candidates plus the active node and challenger bound work per cycle. */
 		const batch = [];
 		if (active_node) push(batch, active_node);
@@ -126,11 +161,12 @@ while (true) {
 		}
 		for (let node in batch)
 			probe(state, node);
-		const probes = [plan.probe_tag, group.fallback];
-		for (let node in group.nodes) {
-			const failed = !!all_sessions[node] && index(probes, node) < 0;
-			if (!state.samples[node] && !failed) continue;
-			state.samples[node] = observeSession(state.samples[node], failed, time());
+		if (all_sessions) {
+			for (let node in group.nodes) {
+				const failed = !!all_sessions[node] && node !== plan.probe_tag && node !== group.fallback;
+				if (!failed && !state.samples[node]?.session_failures) continue;
+				state.samples[node] = observeSession(state.samples[node], failed, time());
+			}
 		}
 		const now = time();
 		if (group.bandwidth && now - state.bandwidth_at >= speed_interval) {
@@ -160,8 +196,8 @@ while (true) {
 		if (state.samples[current]?.failures > 0 || state.samples[current]?.session_failures > 0 ||
 		    (active_node && state.samples[active_node]?.session_failures > 0))
 			urgent = true;
-		writefile(plan_path + '.status', sprintf('%.J\n', states));
 	}
+	if (length(states)) publishStatus();
 	const elapsed = time() - started;
 	const delay = (urgent ? 10 : 60) - elapsed;
 	sleep((delay > 0 ? delay : 1) * 1000);
