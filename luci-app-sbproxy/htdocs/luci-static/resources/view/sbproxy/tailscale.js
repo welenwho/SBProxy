@@ -359,9 +359,10 @@ function showTailscalePeerDetails(peer, opener, canWrite) {
 	}
 
 	close.setAttribute('data-modal-cancel', '');
+	// LuCI 23.05 clicks the first button inside .right when Escape is pressed.
 	ui.showModal(_('Peer Details'), [
 		E('p', {}, E('strong', {}, peer.host_name || peer.dns_name || peer.address)),
-		actions([retry, canWrite ? test : null, close]), output, content
+		actions([close, retry, canWrite ? test : null].filter(Boolean)), output, content
 	], 'sbp-management-modal', 'sbp-dialog');
 	close.focus();
 	load();
@@ -390,7 +391,7 @@ function renderTailscalePeers(status, canWrite) {
 				])
 			]),
 			peer.address ? actions(details) : null
-		]);
+		].filter(Boolean));
 	}));
 }
 
@@ -584,7 +585,7 @@ return view.extend({
 				if (name === 'general') return content;
 				return createGroup(name, title, E('div', {}, [
 					description ? E('p', { 'class': 'cbi-section-descr' }, description) : null, content
-				]));
+				].filter(Boolean)));
 			}));
 			return E([], [
 				groups[0], groups[1], groups[2],

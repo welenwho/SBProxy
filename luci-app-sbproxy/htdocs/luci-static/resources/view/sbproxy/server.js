@@ -940,9 +940,22 @@ return view.extend({
 		const renderContents = s.renderContents;
 		s.renderContents = function(...args) {
 			const section = renderContents.apply(this, args);
-			for (const cell of section.querySelectorAll('tr[data-sid] > .cbi-section-table-titles')) {
-				const id = cell.parentElement.dataset.sid;
-				cell.replaceChildren(serverName(uci.get(data[0], id, 'label') || id));
+			const header = section.querySelector('tr.cbi-section-table-titles');
+			if (header?.hasAttribute('data-title')) {
+				const title = header.getAttribute('data-title');
+				header.removeAttribute('data-title');
+				header.prepend(E('th', { class: 'th cbi-section-table-cell' }, [title]));
+			}
+			for (const row of section.querySelectorAll('tr[data-sid]')) {
+				const id = row.dataset.sid;
+				const name = serverName(uci.get(data[0], id, 'label') || id);
+				const cell = row.querySelector(':scope > .cbi-section-table-titles');
+				if (cell) {
+					cell.replaceChildren(name);
+				} else {
+					row.removeAttribute('data-title');
+					row.prepend(E('td', { class: 'td cbi-value-field cbi-section-table-titles' }, [name]));
+				}
 			}
 			return section;
 		};

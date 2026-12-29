@@ -4,11 +4,17 @@ import assert from 'node:assert/strict';
 const source = fs.readFileSync(new URL('../htdocs/luci-static/resources/view/sbproxy/core.js', import.meta.url), 'utf8');
 String.prototype.format = function(...args) { let i = 0; return this.replace(/%s/g, () => args[i++]); };
 const calls = [];
-const E = (tag, attrs = {}, children = []) => ({
-  tag, attrs, children, value: attrs.value || '', disabled: attrs.disabled != null, hidden: attrs.hidden != null,
-  dataset: {}, classList: { toggle() {} }, focus() {}, setAttribute() {},
-  get textContent() { return String(Array.isArray(this.children) ? this.children[0] ?? '' : this.children); }
-});
+let focused;
+const E = (tag, attrs = {}, children = []) => {
+  if (Array.isArray(children))
+    assert.ok(children.every(child => child != null), 'Rendered children cannot include null or undefined');
+  return {
+    tag, attrs, children, value: attrs.value || '', disabled: attrs.disabled != null, hidden: attrs.hidden != null,
+    dataset: {}, classList: { toggle() {} }, focus() { focused = this; },
+    setAttribute(name, value) { this.attrs[name] = value; },
+    get textContent() { return String(Array.isArray(this.children) ? this.children[0] ?? '' : this.children); }
+  };
+};
 let failCheck = false;
 const rpc = { declare: ({ method }) => async (...args) => {
   calls.push([method, ...args]);
@@ -34,14 +40,24 @@ let resourceState = { resources: [
 ], operation: null };
 const polls = [];
 const loaded = [];
-let modal;
+let modal, hasWrite = true;
 const view = Function('rpc', 'view', 'ui', 'sbpUI', 'dom', 'E', '_', 'poll', 'L', 'window', source)(rpc,
   { extend: value => value },
-  { showModal: (_title, children) => { modal = children; }, hideModal() {} },
+  {
+    showModal: (_title, children) => {
+      assert.ok(Array.isArray(children) && children.every(child => child != null), 'Modal children cannot include null or undefined');
+      modal = children;
+    },
+    hideModal() { modal = null; }
+  },
   { loadStyles: name => loaded.push(name) },
-  { content: (node, children) => { node.children = children; } }, E, s => s,
+  { content: (node, children) => {
+    if (Array.isArray(children))
+      assert.ok(children.every(child => child != null), 'Replaced children cannot include null or undefined');
+    node.children = children;
+  } }, E, s => s,
   { add: fn => polls.push(fn) },
-  { resolveDefault: (promise, fallback) => promise.catch(() => fallback), hasViewPermission: () => true },
+  { resolveDefault: (promise, fallback) => promise.catch(() => fallback), hasViewPermission: () => hasWrite },
   { addEventListener() {} });
 view.runOperation = async (operation, target) => operation(target, 'a'.repeat(32));
 const root = view.render([{ code: 0, plugin_version: '1.0.1-r39', package_version: '1.15.0-alpha.12',
@@ -68,6 +84,17 @@ assert(components.every(c => c.other.hidden && c.upgrade.hidden));
 
 function installSelected(button, label) {
   assert.equal(button.textContent, label);
+  const callsBeforeCancel = calls.length;
+  button.attrs.click();
+  const right = find(modal, n => typeof n.attrs?.class === 'string' && n.attrs.class.split(' ').includes('right'))[0];
+  assert.ok(right, 'Confirmation modal must include a .right container for LuCI 23.05 Escape');
+  assert.equal(right.children[0].attrs['data-modal-cancel'], '');
+  assert.equal(right.children[0].textContent, 'Cancel');
+  assert.equal(focused, right.children[0]);
+  right.children[0].attrs.click();
+  assert.equal(modal, null);
+  assert.equal(focused, button);
+  assert.equal(calls.length, callsBeforeCancel);
   button.attrs.click();
   buttonWith(modal, label).attrs.click();
 }
@@ -134,4 +161,11 @@ await polls[0]();
 assert(resourceButtons.every(n => !n.disabled));
 assert.equal(version(rows[1]), '20261118141523');
 assert.equal(resourceStatus.textContent, 'All resources — Some resources failed to update. Check the log for details. Failed resources: China IP rules (IPv4 and IPv6), Yacd-meta');
-console.log('Version management UI: channel recommendations, rollback, busy state, retry and resource updates passed');
+
+// Read-only and missing resource source URLs must omit optional nodes without null children.
+hasWrite = false;
+const roRoot = view.render([{ code: 0, plugin_version: '1.0.1-r39', package_version: '1.15.0-alpha.12',
+  manager_supported: true }, {}, { resources: [{ type: 'geoip_cn', version: '20261112' }] }]);
+const roResource = find(roRoot, n => n.tag === 'details' && n.children[0]?.textContent === 'Resource Management')[0];
+assert.equal(find(roResource, n => n.tag === 'button').length, 0);
+console.log('Version management UI: channel recommendations, rollback, busy state, retry, resource updates and LuCI 23.05 contracts passed');

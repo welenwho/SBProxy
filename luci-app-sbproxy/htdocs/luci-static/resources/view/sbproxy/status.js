@@ -553,9 +553,10 @@ function renderRuntimeLogs(readonly) {
 					clear.disabled = false;
 			}
 		}
+		// LuCI 23.05 clicks the first button inside .right when Escape is pressed.
 		ui.showModal(_('Clean log'), [
 			E('p', _('Clear the %s log?').format(source.label)),
-			E('div', { class: 'button-row' }, [
+			E('div', { class: 'right button-row' }, [
 				cancel,
 				' ',
 				E('button', { class: 'btn cbi-button cbi-button-negative', type: 'button', click: cleanLog }, _('Clean log'))

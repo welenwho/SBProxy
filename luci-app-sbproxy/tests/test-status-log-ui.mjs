@@ -10,10 +10,12 @@ const document = {
 	removeEventListener: (event) => listeners.delete(event)
 };
 const calls = [], queue = [], rendered = [];
-let refresh, interval, modal;
+let refresh, interval, modal, focused;
 function E(tag, attributes = {}, children = []) {
 	if (typeof attributes !== 'object' || Array.isArray(attributes))
 		[attributes, children] = [{}, attributes];
+	if (Array.isArray(children))
+		assert.ok(children.every((child) => child != null), 'Rendered children cannot include null or undefined');
 	let text = typeof children === 'string' ? children : '';
 	return {
 		tag, ...attributes, children, dataset: {}, isConnected: true,
@@ -24,7 +26,7 @@ function E(tag, attributes = {}, children = []) {
 				rendered.push(value);
 		},
 		addEventListener(event, handler) { this[event] = handler; },
-		focus() {},
+		focus() { focused = this; },
 		appendChild(child) { this.children.push(child); },
 		prepend(child) { this.children.unshift(child); }
 	};
@@ -49,7 +51,10 @@ const renderRuntimeLogs = Function('rpc', 'poll', 'L', 'E', '_', 'ui', 'uci', 'd
 		remove: () => { refresh = null; }
 	},
 	{ env: { pollinterval: 5 } }, E, (text) => text,
-	{ showModal: (_title, children) => { modal = { children }; }, hideModal: () => { modal = null; } },
+	{ showModal: (_title, children) => {
+		assert.ok(Array.isArray(children) && children.every((child) => child != null), 'Modal children cannot include null or undefined');
+		modal = { children };
+	}, hideModal: () => { modal = null; } },
 	{ get: () => 'warn' }, document
 );
 const logs = renderRuntimeLogs(false);
@@ -106,6 +111,22 @@ picker.value = 'sbproxy';
 picker.change();
 await settle();
 assert.deepEqual(calls.at(-1), ['log_tail', 'sbproxy', 'rotated']);
+
+// Clean log modal keeps Cancel as the first .right button for LuCI 23.05 Escape safety.
+const callsBeforeCancel = calls.length;
+clear.click();
+const modalActions = find(modal, (node) => typeof node.class === 'string' && node.class.split(' ').includes('button-row'));
+assert.ok(modalActions, 'Clean log modal must render a button-row container');
+assert.ok(modalActions.class.split(' ').includes('right'), 'Clean log modal must include .right for LuCI 23.05 Escape');
+const modalButtons = modalActions.children.filter((child) => child && typeof child === 'object' && child.tag === 'button');
+assert.equal(modalButtons.length, 2);
+assert.equal(modalButtons[0]['data-modal-cancel'], true);
+assert.equal(modalButtons[0].textContent, 'Cancel');
+assert.equal(focused, modalButtons[0]);
+modalButtons[0].click();
+assert.equal(modal, null);
+assert.equal(focused, clear);
+assert.equal(calls.length, callsBeforeCancel);
 
 // Confirmed clear invalidates old replies. A failed clear keeps the visible log.
 queue.push(new Promise((resolve) => { complete = resolve; }), { result: true }, { unchanged: true });

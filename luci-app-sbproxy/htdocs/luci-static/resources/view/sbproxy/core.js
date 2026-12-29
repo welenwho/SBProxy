@@ -245,9 +245,9 @@ function resourceSection(initial, canWrite) {
 					E('summary', {}, _('Source')),
 					E('a', { 'href': source, 'target': '_blank', 'rel': 'noreferrer noopener' }, source)
 				]) : null
-			]),
+			].filter(Boolean)),
 			canWrite ? actions(updateButton(type, _('Update'))) : null
-		]);
+		].filter(Boolean));
 	});
 	const updateAll = canWrite ? updateButton('all', _('Update all')) : null;
 	showResources(initial);
@@ -258,7 +258,7 @@ function resourceSection(initial, canWrite) {
 		status,
 		updateAll ? actions(updateAll) : null,
 		E('ul', { 'class': 'sbp-list sbp-management-list', 'role': 'list' }, rows)
-	]);
+	].filter(Boolean));
 }
 
 function button(label, click, style) {
@@ -350,7 +350,7 @@ return view.extend({
 			E('p', { 'class': 'alert-message warning' },
 				_('SBProxy will be restarted if it is currently running. Network access may pause briefly.')),
 			E('div', { 'class': 'right sbp-actions sbp-management-actions' }, [cancel, proceed])
-		], 'sbp-management-modal', 'sbp-dialog');
+		].filter(Boolean), 'sbp-management-modal', 'sbp-dialog');
 		cancel.focus();
 	},
 
