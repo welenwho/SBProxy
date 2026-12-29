@@ -3710,6 +3710,10 @@ msgid ""
 msgstr ""
 "每个 sing-box 进程的软内存上限（MiB）。保护机制会在达到此上限前开始工作。"
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1990
+msgid "Some Mihomo proxy entries could not be read. Existing nodes from affected subscriptions were kept. See the SBProxy log for details."
+msgstr "部分 Mihomo 节点条目无法读取。受影响订阅的已有节点已保留，请查看 SBProxy 日志了解详情。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:181
 msgid "Some resources failed to update. Check the log for details."
 msgstr "部分资源更新失败，请查看日志了解详情。"

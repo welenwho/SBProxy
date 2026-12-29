@@ -71,9 +71,13 @@ export function wGET(url, ua, proxyUrl) {
 		push(chunks, chunk);
 	}
 	const exitcode = outfd.close();
-	const output = join('', chunks);
+	if (exitcode !== 0 || oversized)
+		return null;
 
-	if (exitcode !== 0 || oversized || isBinary(output))
+	const output = join('', chunks);
+	chunks = null;
+
+	if (isBinary(output))
 		return null;
 
 	return trim(output);

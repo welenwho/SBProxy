@@ -16,8 +16,8 @@ import { urldecode, urlencode } from 'luci.http';
 
 import {
 	wGET, decodeBase64Str, getTime, isEmpty, parseURL,
-	reconcileUrltestNodes, reserveUniqueLabel, synchronizeNodeLabels,
-	validation, SB_DIR, RUN_DIR
+	normalizeList, reconcileUrltestNodes, reserveUniqueLabel, synchronizeNodeLabels,
+	validation, RUN_DIR
 } from 'sbproxy';
 
 /* UCI config start */
@@ -35,19 +35,16 @@ const allow_insecure = uci.get(uciconfig, ucisubscription, 'allow_insecure') || 
       filter_mode = uci.get(uciconfig, ucisubscription, 'filter_nodes') || 'disabled',
       filter_keywords = uci.get(uciconfig, ucisubscription, 'filter_keywords') || [],
       packet_encoding = uci.get(uciconfig, ucisubscription, 'packet_encoding') || 'xudp',
-      subscription_urls = uci.get(uciconfig, ucisubscription, 'subscription_url') || [],
+      subscription_urls = normalizeList(uci.get(uciconfig, ucisubscription, 'subscription_url')),
       user_agent = uci.get(uciconfig, ucisubscription, 'user_agent'),
       via_proxy = uci.get(uciconfig, ucisubscription, 'update_via_proxy') || '0';
-const resources_updated = getenv('SBPROXY_RESOURCES_UPDATED') === '1';
 const mixed_port = int(uci.get(uciconfig, uciinfra, 'mixed_port')) || 5330;
 const update_proxy = (via_proxy === '1') ? `http://127.0.0.1:${mixed_port}` : null;
-const service_running = system('/etc/init.d/sbproxy running >/dev/null 2>&1') === 0;
 
 /* UCI config end */
 
 /* Common var start */
 const node_cache = {},
-      node_config_cache = {},
       node_result = [],
       reconcile_group = {};
 
@@ -112,23 +109,6 @@ function filter_check(name) {
 	return ret;
 }
 /* String helper end */
-
-function restart_service(message) {
-	if (!service_running)
-		return true;
-
-	log(message || 'Restarting service...');
-	if (system('/etc/init.d/sbproxy restart >/dev/null 2>&1') !== 0) {
-		log('Failed to restart SBProxy; the updated configuration has not been applied.');
-		return false;
-	}
-
-	return true;
-}
-
-function apply_updated_resources() {
-	return !resources_updated || restart_service('Restarting service to apply updated resources...');
-}
 
 function has_value(value) {
 	return value !== null && value !== '' && value !== 'nil';
@@ -565,14 +545,15 @@ function parse_mihomo_proxy(proxy) {
 	return has_required_hysteria_bandwidth(config) ? config : null;
 }
 
-function parse_uri(uri) {
+function parse_uri(uri, format) {
 	let config, url, params;
 
 	if (type(uri) === 'object') {
-		if (uri.nodetype === 'mihomo') {
+		const node_format = format || uri.nodetype;
+		if (node_format === 'mihomo') {
 			return parse_mihomo_proxy(uri);
 		}
-		if (uri.nodetype === 'sip008') {
+		if (node_format === 'sip008') {
 			/* https://shadowsocks.org/guide/sip008.html */
 			config = {
 				label: uri.remarks,
@@ -974,92 +955,121 @@ function parse_uri(uri) {
 }
 
 function parse_mihomo_yaml(text) {
-	if (isEmpty(text) || type(text) !== 'string')
+	if (type(text) !== 'string' || index(text, 'proxies:') === -1)
 		return null;
 
-	let in_proxies = false;
-	let proxies = [];
-	for (let line in split(text, '\n')) {
-		line = trim(line);
-		if (line === 'proxies:' || match(line, /^proxies:\s*$/)) {
-			in_proxies = true;
+	let proxies = null, complete = true, inline_empty = false, list_indent = null;
+	for (let raw in split(text, '\n')) {
+		const line = trim(raw);
+		if (!line || substr(line, 0, 1) === '#')
+			continue;
+
+		const indent = length(raw) - length(ltrim(raw));
+		const top_level = indent === 0;
+		if (proxies === null) {
+			if (top_level && match(line, /^proxies:([ \t]|$)/)) {
+				proxies = [];
+				inline_empty = !!match(line, /^proxies:[ \t]*\[\][ \t]*(#.*)?$/);
+				complete = inline_empty || !!match(line, /^proxies:[ \t]*(#.*)?$/);
+			}
 			continue;
 		}
-		if (!in_proxies)
-			continue;
 
-		if (!line)
-			continue;
-
-		if (match(line, /^\w+:\s*$/) && line !== '-')
+		/* An indentless sequence is valid. A peer mapping key ends the list. */
+		if (top_level && match(line, /^proxies:([ \t]|$)/)) {
+			complete = false;
+			break;
+		}
+		if (top_level && (line in ['...', '---'] || match(line, /^[a-zA-Z0-9_][a-zA-Z0-9_.-]*:([ \t]|$)/)))
 			break;
 
-		const m = match(line, /^-\s*(\{.*\})\s*$/);
-		if (!m)
-			continue;
-
+		if (list_indent === null && match(line, /^-([ \t]|\{|$)/))
+			list_indent = indent;
+		const m = !inline_empty && indent === list_indent && match(line, /^-\s*(\{.*\})\s*$/);
 		let obj;
-		try {
-			obj = json(m[1]);
-		} catch(e) {
-			obj = null;
-		}
-		if (obj) {
-			obj.nodetype = 'mihomo';
+		if (m)
+			try {
+				obj = json(m[1]);
+			} catch (e) { }
+		if (type(obj) === 'object')
 			push(proxies, obj);
-		}
+		else
+			complete = false;
 	}
 
-	return length(proxies) ? proxies : null;
+	return proxies === null ? null : { nodes: proxies, format: 'mihomo', complete };
+}
+
+function load_subscription(url) {
+	let text = wGET(url, user_agent, update_proxy);
+	if (isEmpty(text))
+		return null;
+
+	try {
+		const document = json(text);
+		const nodes = document?.servers || document;
+		if (type(nodes) !== 'array')
+			return { nodes: [], complete: true };
+		const format = nodes[0]?.server && nodes[0]?.method ? 'sip008' : null;
+		return { nodes, format, complete: true };
+	} catch (e) { }
+
+	const yaml = parse_mihomo_yaml(text);
+	if (yaml)
+		return yaml;
+
+	text = decodeBase64Str(text);
+	const decoded_yaml = parse_mihomo_yaml(text);
+	if (decoded_yaml)
+		return decoded_yaml;
+
+	if (text && index(text, ' ') !== -1)
+		text = replace(text, / /g, '_');
+	return { nodes: text ? split(trim(text), '\n') : [], complete: true };
 }
 
 function main() {
 	const seen_urls = {};
+	let source_number = 0, partial_mihomo = false;
 	for (let configured_url in subscription_urls) {
+		const source = sprintf('subscription #%d', ++source_number);
 		const url = replace(configured_url, /#.*$/, '');
 		if (seen_urls[url]) {
-			log(sprintf('Skipping duplicate subscription URL: %s.', url));
+			log(sprintf('Skipping duplicate URL for %s.', source));
 			continue;
 		}
 		seen_urls[url] = true;
 		const groupHash = md5(url);
-		node_cache[groupHash] = {};
-		node_config_cache[groupHash] = {};
+		const cached_group = node_cache[groupHash] = {};
 		reconcile_group[groupHash] = false;
 
 		try {
-			const res = wGET(url, user_agent, update_proxy);
-			if (isEmpty(res)) {
-				log(sprintf('Failed to fetch resources from %s.', url));
+			const subscription = load_subscription(url);
+			if (!subscription) {
+				log(sprintf('Failed to fetch resources from %s.', source));
 				continue;
 			}
 
-			let nodes;
-			try {
-				nodes = json(res).servers || json(res);
-
-				/* Shadowsocks SIP008 format */
-				if (nodes[0].server && nodes[0].method)
-					map(nodes, (_, i) => nodes[i].nodetype = 'sip008');
-			} catch(e) {
-				nodes = parse_mihomo_yaml(res);
-				if (isEmpty(nodes)) {
-					nodes = decodeBase64Str(res);
-					const decoded_nodes = parse_mihomo_yaml(nodes);
-					if (!isEmpty(decoded_nodes))
-						nodes = decoded_nodes;
-					else
-						nodes = nodes ? split(trim(replace(nodes, / /g, '_')), '\n') : [];
+			if (subscription.format === 'mihomo' && !subscription.complete) {
+				log(sprintf('Mihomo proxy list in %s was only partially parsed; preserving unmatched nodes.', source));
+				/* LuCI consumes this marker. Keep URLs and response data off stdout. */
+				if (!partial_mihomo) {
+					print('partial-mihomo\n');
+					partial_mihomo = true;
 				}
 			}
 
-			let count = 0, parse_complete = true;
+			const total = length(subscription.nodes);
+			let count = 0, parse_complete = subscription.complete;
 			const label_occurrences = {};
-			for (let node in nodes) {
+			const seen_configs = {};
+			for (let i = 0; i < total; i++) {
+				const node = subscription.nodes[i];
+				subscription.nodes[i] = null;
 				try {
 					let config;
 					if (!isEmpty(node))
-						config = parse_uri(node);
+						config = parse_uri(node, subscription.format);
 					if (isEmpty(config))
 						continue;
 
@@ -1070,7 +1080,7 @@ function main() {
 
 					if (filter_check(config.label))
 						log(sprintf('Skipping blacklist node: %s.', config.label));
-					else if (node_config_cache[groupHash][confHash])
+					else if (seen_configs[confHash])
 						log(sprintf('Skipping duplicate node: %s.', config.label));
 					else {
 						const occurrence = (label_occurrences[label] || 0) + 1;
@@ -1078,7 +1088,7 @@ function main() {
 						const nameHash = md5(groupHash + ':' + label +
 							(occurrence > 1 ? ':' + occurrence : ''));
 
-						if (node_cache[groupHash][nameHash]) {
+						if (cached_group[nameHash]) {
 							log(sprintf('Skipping duplicate node: %s.', config.label));
 							continue;
 						}
@@ -1091,49 +1101,46 @@ function main() {
 						config.grouphash = groupHash;
 						config.__section_id = nameHash;
 						push(node_result, config);
-						node_config_cache[groupHash][confHash] = true;
-						node_cache[groupHash][nameHash] = config;
+						seen_configs[confHash] = true;
+						cached_group[nameHash] = config;
 
 						count++;
 					}
 				} catch (e) {
 					parse_complete = false;
-					log_error(sprintf('Skipping an invalid node from %s', url), e);
+					log(sprintf('Skipping an invalid node from %s.', source));
 				}
 			}
 			reconcile_group[groupHash] = parse_complete;
 
 			if (count == 0)
-				log(sprintf('No valid node found in %s.', url));
+				log(sprintf('No valid node found in %s.', source));
 			else
-				log(sprintf('Successfully fetched %s nodes of total %s from %s.', count, length(nodes), url));
-			if (!parse_complete)
-				log(sprintf('Preserving unmatched existing nodes from %s because part of the response could not be parsed.', url));
+				log(sprintf('Successfully fetched %s nodes of total %s from %s.', count, total, source));
+			if (!parse_complete && subscription.complete)
+				log(sprintf('Preserving unmatched existing nodes from %s because part of the response could not be parsed.', source));
 		} catch (e) {
-			log_error(sprintf('Failed to process subscription %s', url), e);
+			log(sprintf('Failed to process %s.', source));
 		}
 	}
 
 	if (isEmpty(node_result)) {
 		log('Failed to update subscriptions: no valid node found.');
-
-		apply_updated_resources();
-
-		return false;
+		return 1;
 	}
 
-	const incoming_sections = {};
-	for (let node in node_result)
-		incoming_sections[node.__section_id] = true;
 	const label_state = synchronizeNodeLabels(uci, uciconfig, (cfg) => {
 		const cached_group = cfg.grouphash ? node_cache[cfg.grouphash] : null;
-		const preserving_node = !cfg.grouphash || (cached_group &&
+		return !cfg.grouphash || (cached_group &&
 			(length(cached_group) === 0 || reconcile_group[cfg.grouphash] !== true));
-		const incoming_subscription_node = cfg.grouphash && incoming_sections[cfg['.name']];
-		return preserving_node && !incoming_subscription_node;
 	});
-	for (let node in node_result)
-		node.label = reserveUniqueLabel(label_state.used, node.label, node.__section_id);
+	for (let node in node_result) {
+		/* An unread entry can shift the occurrence numbers of repeated labels. */
+		if (reconcile_group[node.grouphash] !== true && uci.get(uciconfig, node.__section_id) === ucinode)
+			node.isExisting = true;
+		else
+			node.label = reserveUniqueLabel(label_state.used, node.label, node.__section_id);
+	}
 
 	let added = 0, removed = 0, updated = label_state.changed;
 	uci.foreach(uciconfig, ucinode, (cfg) => {
@@ -1184,9 +1191,9 @@ function main() {
 		}
 	});
 
-	map(node_result, (node) => {
+	for (let node in node_result) {
 		if (node.isExisting)
-			return null;
+			continue;
 
 		const nameHash = node.__section_id;
 		try {
@@ -1202,7 +1209,7 @@ function main() {
 			uci.delete(uciconfig, nameHash);
 			log_error(sprintf('Skipping node %s because it could not be saved', node.label), e);
 		}
-	});
+	}
 
 	reconcileUrltestNodes(uci, uciconfig, (message) => log(message));
 
@@ -1219,19 +1226,16 @@ function main() {
 	const config_changed = !isEmpty(uci.changes(uciconfig));
 	if (config_changed && uci.commit(uciconfig) !== true)
 		die('failed to commit subscription changes');
-	if ((config_changed || resources_updated) && !restart_service())
-		return false;
-
 	log(sprintf('%s added, %s updated, %s removed.', added, updated, removed));
-	log('Successfully updated subscriptions.');
+	return config_changed ? 3 : 0;
 }
 
-if (!isEmpty(subscription_urls))
-	try {
-		if (call(main) === false)
-			exit(1);
-	} catch(e) {
-		log_error('[FATAL ERROR] An error occurred during updating subscriptions', e);
-		apply_updated_resources();
-		exit(1);
-	}
+/* The wrapper translates internal status 3 (changed) and 4 (no sources). */
+if (isEmpty(subscription_urls))
+	exit(4);
+try {
+	exit(main());
+} catch (e) {
+	log_error('[FATAL ERROR] An error occurred during updating subscriptions', e);
+	exit(1);
+}

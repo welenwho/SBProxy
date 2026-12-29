@@ -3622,6 +3622,10 @@ msgid ""
 "this limit is reached."
 msgstr ""
 
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1990
+msgid "Some Mihomo proxy entries could not be read. Existing nodes from affected subscriptions were kept. See the SBProxy log for details."
+msgstr ""
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:181
 msgid "Some resources failed to update. Check the log for details."
 msgstr ""

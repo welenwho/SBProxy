@@ -1986,10 +1986,24 @@ return view.extend({
 		}
 		o.onclick = function() {
 			return fs.exec('/etc/sbproxy/scripts/update_subscriptions.sh').then((res) => {
+				const partial = (res.stdout || '').split('\n').includes('partial-mihomo');
+				const warning = _('Some Mihomo proxy entries could not be read. Existing nodes from affected subscriptions were kept. See the SBProxy log for details.');
 				if (res.code !== 0) {
 					ui.addNotification(null, E('p', _('An error occurred during updating subscriptions: %s.').format(
 						res.stderr || _('exit code %d').format(res.code))));
+					if (partial)
+						ui.addNotification(null, E('p', warning), 'warning');
 					return this.map.reset();
+				}
+
+				if (partial) {
+					ui.showModal(_('Update nodes from subscriptions'), [
+						E('p', warning),
+						E('div', { class: 'right' }, [
+							E('button', { class: 'btn cbi-button-action', click: () => location.reload() }, _('Close'))
+						])
+					]);
+					return;
 				}
 
 				return location.reload();
