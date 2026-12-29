@@ -57,6 +57,8 @@ class UpdateFixture(unittest.TestCase):
         self.wrapper = self.install_script(SCRIPTS / 'update_subscriptions.sh')
         self.env = {**os.environ, 'PATH': str(self.bin) + ':' + os.environ['PATH'],
                     'TEST_ROOT': str(self.root)}
+        self.install_script(SCRIPTS.parents[2] / 'usr/libexec/sbproxy-subscription-update')
+        self.install_job_supervisor()
         (self.root / 'running').touch()
         executable(self.bin / 'service', '''#!/bin/sh
 case "$1" in
@@ -87,10 +89,43 @@ except BlockingIOError:
         executable(target, source.read_text()
                    .replace('/etc/sbproxy/scripts', str(self.root))
                    .replace('/etc/init.d/sbproxy', str(self.bin / 'service'))
+                   .replace('/usr/libexec/sbproxy-subscription-update', str(self.root / 'sbproxy-subscription-update'))
+                   .replace('/var/run/sbproxy-subscription-update', str(self.root / 'subscription-result'))
                    .replace('/var/run/sbproxy-resource-update', str(self.root / 'manual-result'))
                    .replace('/var/run/sbproxy', str(self.run_dir))
                    .replace('/usr/bin/curl', str(self.bin / 'curl')))
         return target
+
+
+    def install_job_supervisor(self):
+        executable(self.bin / 'ubus', '''#!/usr/bin/env python3
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(os.environ['TEST_ROOT'])
+status = root / 'subscription-result/status'
+args = sys.argv[3:] if sys.argv[1] == '-t' else sys.argv[1:]
+if args[:3] == ['call', 'service', 'add']:
+    command = json.loads(args[3])['instances']['worker']['command']
+    subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+elif args[:3] == ['call', 'service', 'list']:
+    state = status.read_text().splitlines() if status.exists() else []
+    running = len(state) >= 2 and state[1] == 'pending' and (root / 'job-submitted').exists()
+    print(json.dumps({'sbproxy-subscription-update': {'instances': {'worker': {'running': running}}}}))
+    sys.exit(0)
+else:
+    sys.exit(1)
+(root / 'job-submitted').touch()
+''')
+        executable(self.bin / 'jsonfilter', '''#!/usr/bin/env python3
+import json
+import sys
+print(str(json.load(sys.stdin)['sbproxy-subscription-update']['instances']['worker']['running']).lower())
+''')
 
     def update(self, **settings):
         return subprocess.run(['sh', self.wrapper], env={**self.env, **settings},
@@ -186,6 +221,14 @@ case "$url" in
     */commits/*.atom) echo '<updated>2026-11-18T01:02:03Z</updated>' ;;
     *.srs\\?*|*/zip/*)
         while [ "$1" != -o ]; do shift; done
+        case "$url" in
+            *geoip-cn.srs*)
+                case "${SERVICE_DURING_DOWNLOAD:-}" in
+                    start) touch "$TEST_ROOT/running" ;;
+                    stop) rm -f "$TEST_ROOT/running" ;;
+                esac
+                ;;
+        esac
         case "$url" in
             *.srs\\?*) cp "$TEST_ROOT/rule.srs" "$2" ;;
             *) cp "$TEST_ROOT/dashboard.zip" "$2" ;;
@@ -299,6 +342,31 @@ esac
         self.assert_restart(False)
         self.assertIn(node_id(SOURCE_A, 'changed'), self.state())
 
+
+    def test_resources_apply_to_service_started_during_download(self):
+        self.prepare_cron(SOURCE_A)
+        self.response(proxy_list(mihomo('new')))
+        running = self.root / 'running'
+        running.unlink()
+        self.env['SERVICE_DURING_DOWNLOAD'] = 'start'
+        self.assertEqual(self.scheduled_update().returncode, 0)
+        self.assert_restart(True)
+
+        running.unlink()
+        self.resource_version('20261119')
+        manual = subprocess.run(['sh', self.manual_resources, 'geoip_cn', 'job-id'],
+                                env=self.env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(manual.returncode, 0, manual.stderr)
+        self.assertIn('status=0\napply_failed=0\n', (self.root / 'manual-result/result').read_text())
+        self.assertEqual(self.events.read_text(), 'reload-after-parser-exit\n')
+        self.events.unlink()
+
+        self.env['SERVICE_DURING_DOWNLOAD'] = 'stop'
+        self.resource_version('20261120')
+        self.assertEqual(self.scheduled_update().returncode, 0)
+        self.assert_restart(False)
+        self.assertFalse(running.exists())
+
     def test_scheduled_resource_lock_ignores_stale_result(self):
         self.prepare_cron(SOURCE_A)
         self.response(proxy_list(mihomo('current')))
@@ -340,6 +408,8 @@ esac
 
     def test_scheduled_resources_reload_once_when_no_subscriptions(self):
         self.prepare_cron()
+        (self.root / 'running').unlink()
+        self.env['SERVICE_DURING_DOWNLOAD'] = 'start'
         self.scheduled_update()
         self.assertEqual(self.events.read_text(), 'parse\nreload-after-parser-exit\n')
         self.scheduled_update()

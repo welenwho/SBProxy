@@ -5,7 +5,7 @@ const source = fs.readFileSync(new URL('../htdocs/luci-static/resources/view/sbp
 const start = source.indexOf('o.onclick = function()', source.indexOf("'_update_subscriptions'"));
 const end = source.indexOf("o = s.taboption('subscription', form.Button, '_remove_subscriptions'", start);
 assert.ok(start >= 0 && end > start);
-const installHandler = Function('o', 'fs', 'ui', 'location', 'E', '_', source.slice(start, end));
+const installHandler = Function('o', 'fs', 'ui', 'location', 'E', '_', 'setTimeout', source.slice(start, end));
 String.prototype.format = function (value) { return this.replace(/%[sd]/, value); };
 
 for (const [code, stdout, expected] of [
@@ -26,10 +26,16 @@ for (const [code, stdout, expected] of [
 			close = parts[1].children[0].attrs.click;
 		},
 	};
-	installHandler(option, { exec: async () => ({ code, stdout }) }, ui,
-		{ reload() { events.push('reload'); } }, element, text => text);
+	const calls = [];
+	installHandler(option, { exec: async (_path, params) => {
+		calls.push(params);
+		if (params[0] === '--start') return { code: 0, stdout: 'FixtureJob01\n' };
+		return calls.length === 2 ? { code: 0, stdout: 'pending\n' } : { code, stdout };
+	} }, ui,
+		{ reload() { events.push('reload'); } }, element, text => text, resolve => resolve());
 	await option.onclick();
 	assert.deepEqual(events, expected);
+	assert.deepEqual(calls, [['--start'], ['--status', 'FixtureJob01'], ['--status', 'FixtureJob01']]);
 	if (close) {
 		close();
 		assert.equal(events.at(-1), 'reload');

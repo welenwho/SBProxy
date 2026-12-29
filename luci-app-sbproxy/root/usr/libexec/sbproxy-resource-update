@@ -24,7 +24,7 @@ if lock_update_job; then
 	SBPROXY_UPDATE_PROXY="$proxy" /etc/sbproxy/scripts/update_resources.sh "$1" "$result" 9>&-
 	status="$?"
 	if grep -Eq '^(core|dashboard)_updated=1$' "$result" 2>/dev/null &&
-	   update_service_still_running &&
+	   update_service_running &&
 	   ! "$SERVICE" reload 9>&- >/dev/null 2>&1; then
 		apply_failed=1
 		update_log RESOURCES "Failed to reload SBProxy after updating resources."

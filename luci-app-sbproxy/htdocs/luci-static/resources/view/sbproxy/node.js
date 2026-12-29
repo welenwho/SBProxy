@@ -2012,7 +2012,21 @@ return view.extend({
 			}
 		}
 		o.onclick = function() {
-			return fs.exec('/etc/sbproxy/scripts/update_subscriptions.sh').then((res) => {
+			const command = '/etc/sbproxy/scripts/update_subscriptions.sh';
+			return fs.exec(command, ['--start']).then(async (res) => {
+				if (res.code !== 0)
+					return res;
+				const job = (res.stdout || '').trim();
+				if (!/^[A-Za-z0-9]{12}$/.test(job))
+					throw new Error(_('Invalid response'));
+				for (let attempt = 0; attempt < 300; attempt++) {
+					const result = await fs.exec(command, ['--status', job]);
+					if (result.code !== 0 || (result.stdout || '').trim() !== 'pending')
+						return result;
+					await new Promise(resolve => setTimeout(resolve, 2000));
+				}
+				throw new Error(_('Timeout'));
+			}).then((res) => {
 				const partial = (res.stdout || '').split('\n').includes('partial-mihomo');
 				const warning = _('Some Mihomo proxy entries could not be read. Existing nodes from affected subscriptions were kept. See the SBProxy log for details.');
 				if (res.code !== 0) {

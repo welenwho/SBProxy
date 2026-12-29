@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+
+. /etc/sbproxy/scripts/update_jobs.sh || exit 1
+job="$1"
+[ "$(sed -n '1p' "$SUBSCRIPTION_JOB_DIR/status")" = "$job" ] || exit 1
+status=0
+marker=""
+if lock_update_job; then
+	marker="$(run_subscription_update 0)" || status="$?"
+else
+	status="$?"
+fi
+[ "$marker" = partial-mihomo ] || marker=""
+write_subscription_job "$job" "$status" "$marker"

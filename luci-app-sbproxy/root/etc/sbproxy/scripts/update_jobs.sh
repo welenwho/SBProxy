@@ -8,6 +8,21 @@ SERVICE="/etc/init.d/sbproxy"
 RUN_DIR="/var/run/sbproxy"
 LOG_PATH="$RUN_DIR/sbproxy.log"
 
+SUBSCRIPTION_JOB_DIR="/var/run/sbproxy-subscription-update"
+SUBSCRIPTION_JOB_SERVICE="sbproxy-subscription-update"
+
+subscription_job_running() {
+	local service="$SUBSCRIPTION_JOB_SERVICE" services
+	services="$(ubus -t 1 call service list "$(printf '{"name":"%s"}' "$service")" 2>/dev/null)" || return 2
+	[ "$(printf '%s\n' "$services" | jsonfilter -e "@[\"$service\"].instances.worker.running")" = true ]
+}
+
+write_subscription_job() {
+	local job="$1" status="$2" marker="$3"
+	printf '%s\n%s\n%s\n' "$job" "$status" "$marker" > "$SUBSCRIPTION_JOB_DIR/status.new" &&
+		mv -f "$SUBSCRIPTION_JOB_DIR/status.new" "$SUBSCRIPTION_JOB_DIR/status"
+}
+
 update_log() {
 	printf '%s [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "$2" >> "$LOG_PATH"
 }
@@ -24,12 +39,12 @@ lock_update_job() {
 		return 2
 	fi
 	was_running=0
-	"$SERVICE" running 9>&- >/dev/null 2>&1 && was_running=1
+	update_service_running && was_running=1
 	return 0
 }
 
-update_service_still_running() {
-	[ "$was_running" -eq 1 ] && "$SERVICE" running 9>&- >/dev/null 2>&1
+update_service_running() {
+	"$SERVICE" running 9>&- >/dev/null 2>&1
 }
 
 run_subscription_update() {
@@ -57,7 +72,8 @@ run_subscription_update() {
 	esac
 
 	# The job shell keeps the lock after the parser exits and while applying changes.
-	if [ -n "$action" ] && update_service_still_running; then
+	if [ -n "$action" ] && { [ "$resources_updated" = 1 ] || [ "$was_running" -eq 1 ]; } &&
+	   update_service_running; then
 		[ -z "$restart_message" ] || update_log SUBSCRIBE "$restart_message"
 		if ! "$SERVICE" "$action" 9>&- >/dev/null 2>&1; then
 			update_log UPDATE "Failed to $action SBProxy; the updated configuration has not been applied."
