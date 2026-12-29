@@ -546,6 +546,10 @@ function parse_mihomo_proxy(proxy) {
 		return null;
 	}
 
+	const port = int(config.port);
+	if (type(config.address) !== 'string' || !trim(config.address) ||
+	    !match(config.port || '', /^[0-9]+$/) || port < 1 || port > 65535)
+		return null;
 	return has_required_hysteria_bandwidth(config) ? config : null;
 }
 
@@ -1054,15 +1058,6 @@ function main() {
 				continue;
 			}
 
-			if (subscription.format === 'mihomo' && !subscription.complete) {
-				log(sprintf('Mihomo proxy list in %s was only partially parsed; preserving unmatched nodes.', source));
-				/* LuCI consumes this marker. Keep URLs and response data off stdout. */
-				if (!partial_mihomo) {
-					print('partial-mihomo\n');
-					partial_mihomo = true;
-				}
-			}
-
 			const total = length(subscription.nodes);
 			let count = 0, parse_complete = subscription.complete;
 			const label_occurrences = {};
@@ -1074,8 +1069,11 @@ function main() {
 					let config;
 					if (!isEmpty(node))
 						config = parse_uri(node, subscription.format);
-					if (isEmpty(config))
+					if (isEmpty(config)) {
+						if (subscription.format === 'mihomo')
+							parse_complete = false;
 						continue;
+					}
 
 					const label = config.label;
 					config.label = null;
@@ -1121,7 +1119,14 @@ function main() {
 				log(sprintf('No valid node found in %s.', source));
 			else
 				log(sprintf('Successfully fetched %s nodes of total %s from %s.', count, total, source));
-			if (!parse_complete && subscription.complete)
+			if (!parse_complete && subscription.format === 'mihomo') {
+				log(sprintf('Mihomo proxy list in %s was only partially parsed; preserving unmatched nodes.', source));
+				/* LuCI consumes this marker. Keep URLs and response data off stdout. */
+				if (!partial_mihomo) {
+					print('partial-mihomo\n');
+					partial_mihomo = true;
+				}
+			} else if (!parse_complete && subscription.complete)
 				log(sprintf('Preserving unmatched existing nodes from %s because part of the response could not be parsed.', source));
 		} catch (e) {
 			log(sprintf('Failed to process %s.', source));

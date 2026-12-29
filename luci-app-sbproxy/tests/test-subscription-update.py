@@ -67,7 +67,7 @@ restart|reload)
         exit 1
     fi
     echo "$1-after-parser-exit" >> "$TEST_ROOT/events"
-    while [ -f "$TEST_ROOT/hold-restart" ]; do sleep 0.01; done
+    while [ -f "$TEST_ROOT/hold-restart" ]; do sleep 1; done
     test ! -f "$TEST_ROOT/restart-fails"
     ;;
 esac
@@ -177,7 +177,7 @@ case "$url" in
     https://a.example/*)
         if [ -f "$TEST_ROOT/hold-download" ]; then
             touch "$TEST_ROOT/downloading"
-            while [ -f "$TEST_ROOT/hold-download" ]; do sleep 0.01; done
+            while [ -f "$TEST_ROOT/hold-download" ]; do sleep 1; done
         fi
         cat "$TEST_ROOT/response-a"
         ;;
@@ -392,6 +392,23 @@ esac
         self.assertEqual(complete['config']['main_urltest_nodes'], [first])
         self.assert_updated()
         self.assert_restart(False)
+
+    def test_mihomo_objects_without_usable_endpoints_preserve_nodes(self):
+        self.prepare(SOURCE_A)
+        self.response(proxy_list(mihomo('retained'), mihomo('old-other')))
+        self.assert_updated()
+        self.assert_restart(True)
+        old = self.state()
+        self.response(proxy_list({'name': 'retained', 'type': 'http', 'port': 443},
+                                 {'name': 'old-other', 'type': 'fixture-unsupported'},
+                                 mihomo('new')))
+        self.assert_updated(stdout='partial-mihomo\n')
+        self.assert_restart(True)
+        state = self.state()
+        for label in ('retained', 'old-other'):
+            key = node_id(SOURCE_A, label)
+            self.assertEqual(state[key], old[key])
+        self.assertIn(node_id(SOURCE_A, 'new'), state)
 
     def test_empty_failed_and_wholly_unreadable_sources(self):
         self.prepare(SOURCE_A, SOURCE_B)
