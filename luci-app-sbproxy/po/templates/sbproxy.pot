@@ -5224,3 +5224,69 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:302
 msgid "valid port value"
 msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:382
+#, javascript-format
+msgid "%s of %s websites returned an HTTP response."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:301
+msgid "All completed checks passed."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:112
+msgid "An enabled core is down. Run network diagnostics or open the logs."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:549
+#, javascript-format
+msgid "Clear the %s log?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:73
+msgid "Client proxy"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:433
+msgid "Log level"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:411
+msgid "Log source"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:409
+msgid "Logs"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:297
+msgid "Some checks failed. See the details below."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:299
+msgid "Some results are unknown. See the details below."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:208
+msgid "Test settings"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:275
+msgid "The request timed out. Try again."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:387
+msgid "The router sends HTTPS requests through its local proxy. An HTTP error still shows that the site responded."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:386
+msgid "Website tests"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:376
+msgid "No result"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:329
+msgid "Website results"
+msgstr ""

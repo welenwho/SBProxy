@@ -5362,3 +5362,69 @@ msgstr "有效端口范围（port1:port2）"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:302
 msgid "valid port value"
 msgstr "有效端口值"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:382
+#, javascript-format
+msgid "%s of %s websites returned an HTTP response."
+msgstr "%s / %s 个网站返回了 HTTP 响应。"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:301
+msgid "All completed checks passed."
+msgstr "已完成的检查均通过。"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:112
+msgid "An enabled core is down. Run network diagnostics or open the logs."
+msgstr "有已启用的核心未运行。请运行网络自检或查看日志。"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:549
+#, javascript-format
+msgid "Clear the %s log?"
+msgstr "清空 %s 日志？"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:73
+msgid "Client proxy"
+msgstr "客户端代理"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:433
+msgid "Log level"
+msgstr "日志级别"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:411
+msgid "Log source"
+msgstr "日志来源"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:409
+msgid "Logs"
+msgstr "日志"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:297
+msgid "Some checks failed. See the details below."
+msgstr "部分检查失败，请查看下方详情。"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:299
+msgid "Some results are unknown. See the details below."
+msgstr "部分检查结果未知，请查看下方详情。"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:208
+msgid "Test settings"
+msgstr "测试设置"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:275
+msgid "The request timed out. Try again."
+msgstr "请求超时，请重试。"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:387
+msgid "The router sends HTTPS requests through its local proxy. An HTTP error still shows that the site responded."
+msgstr "路由器通过本地代理发起 HTTPS 请求。即使返回 HTTP 错误，网站也已响应。"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:386
+msgid "Website tests"
+msgstr "网站探测"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:376
+msgid "No result"
+msgstr "无结果"
+
+#: htdocs/luci-static/resources/view/sbproxy/status.js:329
+msgid "Website results"
+msgstr "网站探测结果"

@@ -15,7 +15,7 @@ return baseclass.extend({
 		document.head.appendChild(E('link', {
 			id: 'sbproxy-ui-styles',
 			rel: 'stylesheet',
-			href: L.resource('sbproxy-ui.css') + '?v=1' + (version ? '-' + encodeURIComponent(version) : '')
+			href: L.resource('sbproxy-ui.css') + '?v=2' + (version ? '-' + encodeURIComponent(version) : '')
 		}));
 	}
 });

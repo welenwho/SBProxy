@@ -3,65 +3,126 @@ import fs from 'node:fs';
 
 const source = fs.readFileSync(new URL('../htdocs/luci-static/resources/view/sbproxy/status.js', import.meta.url), 'utf8');
 String.prototype.format = function (...values) { return this.replace(/%s/g, () => values.shift()); };
-const document = { hidden: true };
-const calls = [], queue = [], rendered = [];
-let refresh, interval, clean;
-const E = (tag, attributes, children) => {
-  if (tag === 'button') clean = attributes.click;
-  return { tag, attributes, children };
+const listeners = new Map();
+const document = {
+	hidden: false,
+	addEventListener: (event, handler) => listeners.set(event, handler),
+	removeEventListener: (event) => listeners.delete(event)
 };
-const getRuntimeLog = Function('view', 'rpc', 'poll', 'L', 'E', '_', 'dom', 'ui', 'document',
-  source.replace('return view.extend({', 'return getRuntimeLog;\nview.extend({'))(null,
-  { declare: ({ method }) => async (...args) => {
-    calls.push([method, ...args]);
-    const response = queue.shift();
-    if (response instanceof Error) throw response;
-    return response;
-  } },
-  { add: (callback, seconds) => { refresh = callback; interval = seconds; } },
-  { env: { pollinterval: 5 }, resource: (path) => path }, E, (text) => text,
-  { content: (_element, value) => rendered.push(value.children[0]) },
-  { createHandlerFn: (_self, fn) => fn }, document);
+const calls = [], queue = [], rendered = [];
+let refresh, interval, modal;
+function E(tag, attributes = {}, children = []) {
+	if (typeof attributes !== 'object' || Array.isArray(attributes))
+		[attributes, children] = [{}, attributes];
+	let text = typeof children === 'string' ? children : '';
+	return {
+		tag, ...attributes, children, dataset: {}, isConnected: true,
+		get textContent() { return text; },
+		set textContent(value) {
+			text = value;
+			if (tag === 'pre')
+				rendered.push(value);
+		},
+		addEventListener(event, handler) { this[event] = handler; },
+		appendChild(child) { this.children.push(child); },
+		prepend(child) { this.children.unshift(child); }
+	};
+}
+function find(node, predicate) {
+	if (!node || typeof node !== 'object')
+		return undefined;
+	return predicate(node) ? node : Array.isArray(node.children) ?
+		node.children.map((child) => find(child, predicate)).find(Boolean) : undefined;
+}
+const renderRuntimeLogs = Function('rpc', 'poll', 'L', 'E', '_', 'ui', 'uci', 'document',
+	source.slice(0, source.indexOf('return view.extend({')) + '\nreturn renderRuntimeLogs;')(
+	{ declare: ({ method }) => async (...args) => {
+		calls.push([method, ...args]);
+		const response = queue.shift() ?? { unchanged: true };
+		if (response instanceof Error)
+			throw response;
+		return response;
+	} },
+	{
+		add: (callback, seconds) => { refresh = callback; interval = seconds; },
+		remove: () => { refresh = null; }
+	},
+	{ env: { pollinterval: 5 } }, E, (text) => text,
+	{ showModal: (_title, children) => { modal = { children }; }, hideModal: () => { modal = null; } },
+	{ get: () => 'warn' }, document
+);
+const logs = renderRuntimeLogs(false);
+const picker = find(logs, (node) => node.id === 'sbp-log-source');
+const clear = find(logs, (node) => node.tag === 'button');
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+async function confirmClear() {
+	clear.click();
+	await find(modal, (node) => node.class?.includes('cbi-button-negative')).click();
+}
 
-getRuntimeLog({ option: '_sbproxy_logview' }, 'SBProxy');
+// Closed logs neither register a polling callback nor issue a read.
+assert.equal(refresh, undefined);
+assert.deepEqual(calls, []);
+queue.push({ token: 'first', text: 'first line\n' }, { unchanged: true });
+logs.open = true;
+logs.toggle();
+await settle();
 assert.equal(interval, 10);
 await refresh();
-assert.deepEqual(calls, []);
-document.hidden = false;
-queue.push({ token: 'first', text: 'first line\n' }, { unchanged: true });
-await refresh();
-await refresh();
 assert.deepEqual(calls, [['log_tail', 'sbproxy', ''], ['log_tail', 'sbproxy', 'first']]);
-assert.deepEqual(rendered, ['first line']);
+assert.deepEqual(rendered, ['first line\n']);
 
-// Hiding an in-flight reply leaves the last visible token available on resume.
+// A hidden tab discards a late reply and retains the last displayed token.
 let complete;
 queue.push(new Promise((resolve) => { complete = resolve; }));
 const inFlight = refresh();
 document.hidden = true;
-complete({ token: 'hidden', text: 'new line' });
+listeners.get('visibilitychange')();
+complete({ token: 'hidden', text: 'stale hidden line' });
 await inFlight;
+const callsWhileHidden = calls.length;
 await refresh();
-assert.deepEqual(rendered, ['first line']);
-document.hidden = false;
+assert.equal(calls.length, callsWhileHidden);
+assert.deepEqual(rendered, ['first line\n']);
 queue.push({ token: 'rotated', text: 'new line' });
-await refresh();
+document.hidden = false;
+listeners.get('visibilitychange')();
+await settle();
 assert.deepEqual(calls.at(-1), ['log_tail', 'sbproxy', 'first']);
 assert.equal(rendered.at(-1), 'new line');
 
-// The clear button invalidates old replies and exposes backend errors.
-queue.push(new Promise((resolve) => { complete = resolve; }), { result: true });
+// A switch reads the selected source and ignores the previous source's pending reply.
+queue.push(new Promise((resolve) => { complete = resolve; }), { missing: true });
+const beforeSwitch = refresh();
+picker.value = 'sing-box-s';
+picker.change();
+await settle();
+complete({ token: 'wrong', text: 'stale after switch' });
+await beforeSwitch;
+assert.deepEqual(calls.at(-1), ['log_tail', 'sing-box-s', '']);
+assert.equal(rendered.at(-1), 'Log file does not exist.');
+picker.value = 'sbproxy';
+picker.change();
+await settle();
+assert.deepEqual(calls.at(-1), ['log_tail', 'sbproxy', 'rotated']);
+
+// Confirmed clear invalidates old replies. A failed clear keeps the visible log.
+queue.push(new Promise((resolve) => { complete = resolve; }), { result: true }, { unchanged: true });
 const beforeClear = refresh();
-await clean();
+await confirmClear();
 complete({ token: 'stale', text: 'stale before clear' });
 await beforeClear;
+await settle();
 assert.equal(rendered.at(-1), 'Log is empty.');
-queue.push({ missing: true }, { result: false, error: 'log file is busy' }, new Error('network failure'));
-await refresh();
 assert.deepEqual(calls.at(-1), ['log_tail', 'sbproxy', '']);
-assert.equal(rendered.at(-1), 'Log file does not exist.');
-await clean();
-assert.match(rendered.at(-1), /log file is busy/);
+queue.push({ result: false, error: 'log file is busy' }, new Error('network failure'));
+await confirmClear();
+assert.match(find(logs, (node) => node.textContent.includes('log file is busy')).textContent, /log file is busy/);
 await refresh();
-assert.match(rendered.at(-1), /network failure/);
-console.log('Status log UI regression passed: hidden and visible polling, unchanged responses, rotation and clear races, error display');
+assert.match(find(logs, (node) => node.textContent.includes('network failure')).textContent, /network failure/);
+assert.equal(rendered.at(-1), 'Log is empty.');
+logs.open = false;
+logs.toggle();
+assert.equal(refresh, null);
+assert.equal(listeners.has('visibilitychange'), false);
+console.log('Status log UI regression passed: lazy polling, visibility, source switches, unchanged replies and clear races');

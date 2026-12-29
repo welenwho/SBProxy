@@ -26,10 +26,14 @@ for (const limit of [4, 16]) {
 	assert.deepEqual(rows, nodeIds.map((id) => [id, null, 'probe_busy']));
 }
 
-String.prototype.format = function(value) { return this.replace('%s', String(value)); };
+String.prototype.format = function(...values) { return this.replace(/%s/g, () => String(values.shift())); };
 function E(tag, attrs = {}, children = []) {
-	return { tag, ...attrs, children, style: { setProperty() {} },
-		addEventListener(event, handler) { this[event] = handler; } };
+	if (typeof attrs !== 'object' || Array.isArray(attrs))
+		[attrs, children] = [{}, attrs];
+	return { tag, ...attrs, children, isConnected: true, dataset: { state: attrs['data-state'] },
+		textContent: typeof children === 'string' ? children : '',
+		addEventListener(event, handler) { this[event] = handler; },
+		replaceChildren(...contents) { this.children = contents; } };
 }
 function find(node, predicate) {
 	if (!node || typeof node !== 'object') return undefined;
@@ -37,29 +41,31 @@ function find(node, predicate) {
 		.map((child) => find(child, predicate)).find(Boolean);
 }
 function statusHarness(methods) {
-	const renderers = Function('rpc', 'E', '_', 'dom', 'L', 'ui', 'window', 'cbi_update_table', 'view',
-		status.slice(0, status.indexOf('return view.extend({')) + '\nreturn { renderNetworkDiagnostics, getConnectionStatus };')(
+	return Function('rpc', 'E', '_', 'L', 'window',
+		status.slice(0, status.indexOf('return view.extend({'))
+			+ '\nreturn { createProbeControls, renderNetworkDiagnostics, renderWebsiteChecks, renderProbeSettings };')(
 			{ declare: ({ method }) => (...args) => methods[method](...args) }, E, (text) => text,
-			{ content: (node, contents) => { node.contents = contents; } },
-			{ resolveDefault: (promise, fallback) => promise.catch(() => fallback), hasViewPermission: () => true },
-			{ createHandlerFn: (_view, fn) => fn }, { setTimeout, clearTimeout },
-			(table, rows) => { table.rows = rows; }, {});
-	return renderers;
+			{ resolveDefault: (promise, fallback) => promise.catch(() => fallback), env: {} },
+			{ setTimeout, clearTimeout });
 }
 
 {
 	let finish, calls = 0;
-	const { renderNetworkDiagnostics } = statusHarness({ network_diagnostics: () => {
+	const { createProbeControls, renderNetworkDiagnostics, renderWebsiteChecks } = statusHarness({ network_diagnostics: () => {
 		calls++;
 		return new Promise(resolve => { finish = resolve; });
 	} });
-	const page = renderNetworkDiagnostics();
+	const controls = createProbeControls();
+	const page = renderNetworkDiagnostics(controls);
 	const button = find(page, (node) => node.tag === 'button');
+	const testSites = find(renderWebsiteChecks(controls), (node) => node.tag === 'button');
 	const table = find(page, (node) => node.tag === 'table');
 	assert.equal(table.hidden, true);
 	const pending = button.click();
 	assert.equal(button.disabled, true);
+	assert.equal(testSites.disabled, true);
 	await button.click();
+	await testSites.click();
 	assert.equal(calls, 1);
 	finish({ checks: [
 		{ id: 'wan', state: 'unknown', reason: 'wan_unavailable' },
@@ -69,9 +75,11 @@ function statusHarness(methods) {
 	] });
 	await pending;
 	assert.equal(button.disabled, false);
+	assert.equal(testSites.disabled, false);
 	assert.equal(table.hidden, false);
-	assert.deepEqual(table.rows.map((row) => row[1]), ['Unknown', 'Failed', 'Skipped', 'Passed']);
-	assert.match(table.rows[3][2], /HTTP 503/);
+	const rows = find(table, (node) => node.tag === 'tbody').children;
+	assert.deepEqual(rows.map((row) => row.children[1].children[0].textContent), ['Unknown', 'Failed', 'Skipped', 'Passed']);
+	assert.match(rows[3].children[2].children[0], /HTTP 503/);
 	assert.ok(find(page, (node) => node.tag === 'p' && Array.isArray(node.children) === false
 		&& node.children.includes('affected LAN device')));
 }
@@ -80,7 +88,7 @@ function statusHarness(methods) {
 	const calls = [];
 	const sites = ['baidu', 'bilibili', 'jd', 'google', 'github', 'youtube'];
 	let saveError = false;
-	const { getConnectionStatus } = statusHarness({
+	const { createProbeControls, renderWebsiteChecks, renderProbeSettings } = statusHarness({
 		probe_settings: async () => ({ low_memory: false }),
 		probe_low_memory_set: async (enabled) => {
 			if (saveError) throw new Error('read only');
@@ -93,8 +101,9 @@ function statusHarness(methods) {
 				next_offset: offset < 4 ? offset + 2 : null };
 		}
 	});
-	const page = getConnectionStatus();
-	const checkbox = find(page, (node) => node.type === 'checkbox');
+	const controls = createProbeControls();
+	const page = renderWebsiteChecks(controls);
+	const checkbox = find(renderProbeSettings(controls, false), (node) => node.type === 'checkbox');
 	await Promise.resolve();
 	await Promise.resolve();
 	assert.equal(checkbox.checked, false);
@@ -107,7 +116,12 @@ function statusHarness(methods) {
 	assert.equal(checkbox.checked, true);
 	await find(page, (node) => node.tag === 'button').click();
 	assert.deepEqual(calls, [0, 2, 4]);
-	assert.deepEqual(find(page, (node) => node.tag === 'table').rows.map((row) => row[2].contents), Array(6).fill('HTTP 503'));
+	const rows = find(page, (node) => node.tag === 'tbody').children;
+	assert.deepEqual(rows.map((row) => row.children[1].children[0].textContent), Array(6).fill('HTTP 503'));
+	const readonly = find(renderProbeSettings(createProbeControls(), true), (node) => node.type === 'checkbox');
+	await Promise.resolve();
+	await Promise.resolve();
+	assert.equal(readonly.disabled, true);
 }
 
 const acl = JSON.parse(fs.readFileSync(new URL('../root/usr/share/rpcd/acl.d/luci-app-sbproxy.json', import.meta.url), 'utf8'))['luci-app-sbproxy'];

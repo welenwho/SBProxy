@@ -5,28 +5,12 @@
  */
 
 'use strict';
-'require dom';
-'require form';
 'require poll';
 'require rpc';
 'require uci';
 'require ui';
 'require view';
-
-/* Thanks to luci-app-aria2 */
-const css = '				\
-#log_textarea {				\
-	padding: 10px;			\
-	text-align: left;		\
-}					\
-#log_textarea pre {			\
-	padding: .5rem;			\
-	word-break: break-all;		\
-	margin: 0;			\
-}					\
-.description {				\
-	background-color: #33ccff;	\
-}';
+'require sbproxy-ui as sbpUI';
 
 const connectionSites = [
 	{ type: 'baidu', name: _('Baidu'), url: 'https://www.baidu.com/' },
@@ -37,61 +21,198 @@ const connectionSites = [
 	{ type: 'youtube', name: _('YouTube'), url: 'https://www.youtube.com/' }
 ];
 
-// Each request tests one batch within the standard LuCI RPC timeout.
-const connectionTestTimeout = 12000;
-
+const callServiceList = rpc.declare({
+	object: 'service', method: 'list', params: ['name'], expect: { '': {} }, reject: true
+});
 const readProbeSettings = rpc.declare({
-	object: 'luci.sbproxy', method: 'probe_settings', expect: { '': {} }
+	object: 'luci.sbproxy', method: 'probe_settings', expect: { '': {} }, reject: true
 });
 const saveProbeSettings = rpc.declare({
 	object: 'luci.sbproxy', method: 'probe_low_memory_set', params: ['enabled'], expect: { '': {} }, reject: true
 });
 const runNetworkDiagnostics = rpc.declare({
-	object: 'luci.sbproxy', method: 'network_diagnostics', expect: { '': {} }, reject: true
+	object: 'luci.sbproxy', method: 'network_diagnostics', expect: { '': {} }, reject: true, nobatch: true
+});
+const callConnectionCheck = rpc.declare({
+	object: 'luci.sbproxy', method: 'connection_check', params: ['site', 'offset'],
+	expect: { '': {} }, reject: true, nobatch: true
+});
+const callLogTail = rpc.declare({
+	object: 'luci.sbproxy', method: 'log_tail', params: ['type', 'token'], expect: { '': {} }, reject: true
+});
+const callLogClean = rpc.declare({
+	object: 'luci.sbproxy', method: 'log_clean', params: ['type'], expect: { '': {} }, reject: true
 });
 
-function probeError(code) {
-	return code === 'probe_busy' ? _('Another network test is running. Try again when it finishes.') :
-		_('Unable to complete the network test.');
+function setText(element, text, state) {
+	if (element.textContent !== text)
+		element.textContent = text;
+	if (state && element.dataset.state !== state)
+		element.dataset.state = state;
 }
 
-function renderProbeSettings() {
+function resultTable(labels, body) {
+	return E('table', { class: 'sbp-list sbp-table' }, [
+		E('thead', [ E('tr', labels.map((label) => E('th', { scope: 'col' }, label))) ]),
+		body
+	]);
+}
+
+function renderServiceStatus(config) {
+	const mode = config && uci.get('sbproxy', 'config', 'routing_mode');
+	const outbound = config && (mode === 'custom' ? uci.get('sbproxy', 'routing', 'default_outbound') :
+		uci.get('sbproxy', 'config', 'main_node'));
+	const proxy = config && mode !== 'disabled' && !!outbound && outbound !== 'nil';
+	const tailscale = config && uci.get('sbproxy', 'tailscale', 'enabled') === '1';
+	const server = config && uci.get('sbproxy', 'server', 'enabled') === '1';
+	const clientState = E('strong', { class: 'sbp-status' }, _('Loading'));
+	const serverState = E('strong', { class: 'sbp-status' }, _('Loading'));
+	const notice = E('p', { class: 'sbp-notice', role: 'status' });
+	const summary = E('section', { class: 'sbp-summary', 'aria-label': _('Service Status') }, [
+		E('dl', { class: 'sbp-facts' }, [
+			E('div', [ E('dt', _('Client proxy')), E('dd', config ? (proxy ? _('Enabled') : _('Disabled')) : _('Unknown')) ]),
+			E('div', [ E('dt', _('Tailscale')), E('dd', config ? (tailscale ? _('Enabled') : _('Disabled')) : _('Unknown')) ]),
+			E('div', [ E('dt', _('sing-box Client')), E('dd', [ clientState ]) ]),
+			E('div', [ E('dt', _('sing-box Server')), E('dd', [ serverState ]) ])
+		]),
+		notice
+	]);
+	let pending = false;
+	const refresh = async () => {
+		if (!summary.isConnected) {
+			poll.remove(refresh);
+			document.removeEventListener('visibilitychange', refresh);
+			return;
+		}
+		if (document.hidden || pending)
+			return;
+		pending = true;
+		const service = await L.resolveDefault(callServiceList('sbproxy'), null);
+		pending = false;
+		if (document.hidden || !summary.isConnected)
+			return;
+		const instances = service?.sbproxy?.instances;
+		const clientRunning = instances?.['sing-box-c']?.running === true;
+		const serverRunning = instances?.['sing-box-s']?.running === true;
+		const showCore = (element, running, expected) => {
+			if (!service)
+				setText(element, _('Unknown'), 'warning');
+			else if (running)
+				setText(element, _('Running'), 'success');
+			else if (config && !expected)
+				setText(element, _('Disabled'), 'neutral');
+			else
+				setText(element, _('Not running'), expected ? 'error' : 'neutral');
+		};
+		showCore(clientState, clientRunning, proxy || tailscale);
+		showCore(serverState, serverRunning, server);
+		if (!service)
+			setText(notice, _('Unable to read service status.'), 'warning');
+		else if (((proxy || tailscale) && !clientRunning) || (server && !serverRunning))
+			setText(notice, _('An enabled core is down. Run network diagnostics or open the logs.'), 'warning');
+		else
+			setText(notice, '', 'neutral');
+	};
+	// LuCI mounts the rendered node on the next microtask.
+	window.setTimeout(() => {
+		if (!summary.isConnected)
+			return;
+		poll.add(refresh, Math.max(10, L.env.pollinterval));
+		document.addEventListener('visibilitychange', refresh);
+		refresh();
+	}, 0);
+	return summary;
+}
+
+function createProbeControls() {
+	const controls = new Map();
+	let busy = false;
+	function update() {
+		for (const [control, enabled] of controls)
+			control.disabled = busy || !enabled();
+	}
+	return {
+		add(control, enabled = () => true) {
+			controls.set(control, enabled);
+			update();
+		},
+		update,
+		async run(action) {
+			if (busy)
+				return;
+			busy = true;
+			update();
+			try {
+				await action();
+			} finally {
+				busy = false;
+				update();
+			}
+		}
+	};
+}
+
+async function waitForProbe(request, timeout) {
+	let timer;
+	try {
+		return await Promise.race([
+			request,
+			new Promise((resolve) => { timer = window.setTimeout(() => resolve({ timed_out: true }), timeout); })
+		]);
+	} catch (error) {
+		if (error?.message === 'XHR request timed out')
+			return { timed_out: true };
+		throw error;
+	} finally {
+		window.clearTimeout(timer);
+	}
+}
+
+function probeError(code) {
+	if (code === 'probe_busy')
+		return _('Another network test is running. Try again when it finishes.');
+	if (code === 'invalid_proxy_port')
+		return _('The configured local port is invalid.');
+	return _('Unable to complete the network test.');
+}
+
+function renderProbeSettings(controls, readonly) {
 	const field = E('input', { type: 'checkbox', disabled: true });
-	const message = E('span', { role: 'status' });
+	const message = E('p', { role: 'status', class: 'sbp-notice' });
 	let enabled;
+	controls.add(field, () => !readonly && typeof enabled === 'boolean');
 	L.resolveDefault(readProbeSettings(), {}).then((settings) => {
-		if (typeof settings.low_memory !== 'boolean') {
-			dom.content(message, _('Unable to read the test settings.'));
+		if (typeof settings?.low_memory !== 'boolean') {
+			setText(message, _('Unable to read the test settings.'), 'warning');
 			return;
 		}
 		enabled = settings.low_memory;
 		field.checked = enabled;
-		field.disabled = typeof L.hasViewPermission === 'function' && !L.hasViewPermission();
+		controls.update();
 	});
-	field.addEventListener('change', async () => {
-		field.disabled = true;
-		dom.content(message, '');
+	field.addEventListener('change', () => controls.run(async () => {
+		setText(message, '');
 		try {
 			const result = await saveProbeSettings(field.checked ? '1' : '0');
-			if (typeof result.low_memory !== 'boolean')
+			if (typeof result?.low_memory !== 'boolean')
 				throw new Error('no settings returned');
 			enabled = result.low_memory;
-			dom.content(message, _('Test settings saved.'));
-		} catch (e) {
-			dom.content(message, _('Unable to save the test settings.'));
+			setText(message, _('Test settings saved.'), 'neutral');
+		} catch (error) {
+			setText(message, _('Unable to save the test settings.'), 'error');
 		} finally {
 			field.checked = enabled;
-			field.disabled = false;
 		}
-	});
-	return E('div', {}, [
-		E('label', {}, [field, ' ', _('Low-memory testing')]),
-		E('p', {}, _('Runs up to four node tests or two website tests at a time. Larger lists take longer.')),
+	}));
+	return E('details', { class: 'sbp-disclosure sbp-section' }, [
+		E('summary', _('Test settings')),
+		E('div', { class: 'sbp-field' }, [ E('label', [ field, _('Low-memory testing') ]) ]),
+		E('p', { class: 'sbp-meta' }, _('Runs up to four node tests or two website tests at a time. Larger lists take longer.')),
 		message
 	]);
 }
 
-function renderNetworkDiagnostics() {
+function renderNetworkDiagnostics(controls) {
 	const labels = {
 		wan: _('WAN interfaces'),
 		default_route: _('Main-table default route'),
@@ -102,7 +223,8 @@ function renderNetworkDiagnostics() {
 		tun: _('TUN interface and rules'),
 		proxy: _('Local proxy path to Google')
 	};
-	const states = { pass: _('Passed'), fail: _('Failed'), skip: _('Skipped'), unknown: _('Unknown') };
+	const states = { pass: ['success', _('Passed')], fail: ['error', _('Failed')],
+		skip: ['neutral', _('Skipped')], unknown: ['warning', _('Unknown')] };
 	const reasons = {
 		wan_up: _('WAN or WAN6 is up.'),
 		wan_down: _('The configured WAN interfaces report down.'),
@@ -137,344 +259,321 @@ function renderNetworkDiagnostics() {
 		proxy_timeout: _('The proxy path timed out.'),
 		proxy_connection_failed: _('Unable to connect over the proxy path.')
 	};
-	const feedback = E('p', { role: 'status' });
-	const table = E('table', { class: 'table' }, [
-		E('tr', { class: 'tr table-titles' }, [
-			E('th', { class: 'th' }, _('Check')),
-			E('th', { class: 'th' }, _('Result')),
-			E('th', { class: 'th' }, _('Details'))
-		])
-	]);
+
+	const feedback = E('p', { class: 'sbp-notice', role: 'status' });
+	const body = E('tbody');
+	const table = resultTable([ _('Check'), _('Result'), _('Details') ], body);
 	table.hidden = true;
-	const button = E('button', { class: 'btn cbi-button cbi-button-action', type: 'button' },
-		[ _('Run network diagnostics') ]);
-	button.addEventListener('click', async () => {
-		if (button.disabled)
-			return;
-		button.disabled = true;
+	const button = E('button', { class: 'btn cbi-button cbi-button-action important', type: 'button' }, _('Run network diagnostics'));
+	controls.add(button);
+	button.addEventListener('click', () => controls.run(async () => {
 		table.hidden = true;
-		dom.content(feedback, _('Testing...'));
+		setText(feedback, _('Testing...'), 'neutral');
 		try {
-			const result = await runNetworkDiagnostics();
-			if (!Array.isArray(result?.checks)) {
-				dom.content(feedback, probeError(result?.error));
+			const result = await waitForProbe(runNetworkDiagnostics(), (L.env.rpctimeout || 20) * 1000);
+			if (result?.timed_out) {
+				setText(feedback, _('The request timed out. Try again.'), 'warning');
 				return;
 			}
-			const rows = result.checks.filter((row) => labels[row.id]).map((row) => {
-				let reason = reasons[row.reason] || states.unknown;
+			const checks = Array.isArray(result?.checks) ? result.checks.filter((row) => labels[row.id]) : [];
+			if (!checks.length) {
+				setText(feedback, probeError(result?.error), 'error');
+				return;
+			}
+			const rows = checks.map((row) => {
+				const [state, text] = states[row.state] || states.unknown;
+				let reason = reasons[row.reason] || _('Unknown');
 				if (row.reason === 'proxy_http_response')
 					reason = reason.format(row.http_code);
-				return [ labels[row.id], states[row.state] || states.unknown, reason ];
+				return E('tr', [
+					E('th', { scope: 'row' }, labels[row.id]),
+					E('td', [ E('strong', { class: 'sbp-status', 'data-state': state }, text) ]),
+					E('td', [ reason ])
+				]);
 			});
-			cbi_update_table(table, rows);
+			body.replaceChildren(...rows);
 			table.hidden = false;
-			dom.content(feedback, '');
-		} catch (e) {
-			dom.content(feedback, probeError());
-		} finally {
-			button.disabled = false;
+			if (checks.some((row) => row.state === 'fail'))
+				setText(feedback, _('Some checks failed. See the details below.'), 'warning');
+			else if (checks.some((row) => row.state !== 'pass' && row.state !== 'skip'))
+				setText(feedback, _('Some results are unknown. See the details below.'), 'warning');
+			else
+				setText(feedback, _('All completed checks passed.'), 'success');
+		} catch (error) {
+			setText(feedback, probeError(), 'error');
 		}
-	});
-	return E('div', { class: 'cbi-map' }, [
-		E('h3', {}, _('Network diagnostics')),
-		E('p', {}, _('These checks run on the router. Test a new connection from an affected LAN device to verify transparent proxying on its path.')),
-		button,
+	}));
+	return E('section', { class: 'sbp-section' }, [
+		E('div', { class: 'sbp-toolbar' }, [ E('h3', _('Network diagnostics')), button ]),
+		E('p', { class: 'sbp-meta' }, _('These checks run on the router. Test a new connection from an affected LAN device to verify transparent proxying on its path.')),
 		feedback,
 		table
 	]);
 }
 
-function getConnectionStatus() {
-	const callConnStat = rpc.declare({
-		object: 'luci.sbproxy',
-		method: 'connection_check',
-		params: ['site', 'offset'],
-		expect: { '': {} }
-	});
-
-	const table = E('table', { 'class': 'table' }, [
-		E('tr', { 'class': 'tr table-titles' }, [
-			E('th', { 'class': 'th' }, _('Website')),
-			E('th', { 'class': 'th' }, _('URL')),
-			E('th', { 'class': 'th' }, _('Connectivity')),
-			E('th', { 'class': 'th' }, _('Latency'))
-		])
-	]);
-	const statusElements = {};
+function renderWebsiteChecks(controls) {
+	const statusElements = new Map();
 	const rows = connectionSites.map((site) => {
-		const state = E('strong', { 'style': 'color:gray' }, '-');
-		const latency = E('span', {}, '-');
-		statusElements[site.type] = { state, latency };
-
-		return [
-			site.name,
-			E('a', {
-				'href': site.url,
-				'target': '_blank',
-				'rel': 'noreferrer noopener',
-				'style': 'word-break:break-all'
-			}, site.url),
-			state,
-			latency
-		];
+		const state = E('strong', { class: 'sbp-status' }, _('Not tested'));
+		const latency = E('span', '–');
+		statusElements.set(site.type, { state, latency });
+		return E('tr', [
+			E('th', { scope: 'row' }, [
+				E('a', { href: site.url, title: site.url, target: '_blank', rel: 'noreferrer noopener' }, site.name)
+			]),
+			E('td', [ state ]),
+			E('td', [ latency ])
+		]);
 	});
-	cbi_update_table(table, rows);
-
-	let running = false;
-	let testButton;
-	const feedback = E('p', { role: 'status' });
-
-	const updateResult = (site, result) => {
-		const elements = statusElements[site];
-		if (!elements)
-			return;
-
-		if (result?.result) {
-			elements.state.style.setProperty('color', 'green');
-			dom.content(elements.state, result.http_code ? _('HTTP %s').format(result.http_code) : _('Success'));
-			dom.content(elements.latency, _('%s ms').format(result.latency_ms));
-		} else {
-			elements.state.style.setProperty('color', 'red');
-			dom.content(elements.state, result?.error ? _('Unknown') : result?.timed_out ? _('Timed out') : _('Failed'));
-			dom.content(elements.latency, '-');
-		}
-	};
-
-	const runBatch = (offset) => new Promise((resolve) => {
-		const timer = window.setTimeout(() => resolve({ timed_out: true }), connectionTestTimeout);
-		L.resolveDefault(callConnStat('all', offset), { error: 'probe_failed' }).then((result) => {
-			window.clearTimeout(timer);
-			resolve(result);
-		});
-	});
-
-	const runAllTests = async () => {
-		if (running)
-			return;
-		running = true;
-		testButton.disabled = true;
-		dom.content(feedback, '');
-		connectionSites.forEach((site) => {
-			const elements = statusElements[site.type];
-			elements.state.style.setProperty('color', 'gray');
-			dom.content(elements.state, _('Testing...'));
-			dom.content(elements.latency, '-');
-		});
-
-		let offset = 0;
-		const completed = new Set();
-		try {
-			while (offset < connectionSites.length) {
-				const result = await runBatch(offset);
-				if (result.error)
-					dom.content(feedback, probeError(result.error));
-				for (const item of (Array.isArray(result.results) ? result.results : [])) {
-					completed.add(item.site);
-					updateResult(item.site, item);
-				}
-				if (!Number.isInteger(result.next_offset) || result.next_offset <= offset) {
-					for (const site of connectionSites)
-						if (!completed.has(site.type))
-							updateResult(site.type, { timed_out: !!result.timed_out, error: result.error });
-					break;
-				}
-				offset = result.next_offset;
-			}
-		} finally {
-			running = false;
-			testButton.disabled = false;
-		}
-	};
-
-	testButton = E('button', {
-		'class': 'btn cbi-button cbi-button-action',
-		'style': 'margin-left:4px',
-		'click': ui.createHandlerFn(this, runAllTests)
-	}, [ _('Test all') ]);
-
-	const view = E('div', { 'class': 'cbi-map' }, [
-		E('h3', { 'name': 'content', 'style': 'align-items:center;display:flex' }, [
-			_('Connection Status'),
-			testButton
-		]),
-		E('div', { 'class': 'cbi-section' }, [ renderProbeSettings(), feedback, table ])
+	const results = E('details', { class: 'sbp-disclosure' }, [
+		E('summary', _('Website results')),
+		resultTable([ _('Website'), _('Result'), _('Latency') ], E('tbody', rows))
 	]);
+	const feedback = E('p', { class: 'sbp-notice', role: 'status' });
+	const button = E('button', { class: 'btn cbi-button cbi-button-action', type: 'button' }, _('Test all'));
+	controls.add(button);
+	button.addEventListener('click', () => controls.run(async () => {
+		results.open = true;
+		setText(feedback, _('Testing...'), 'neutral');
+		for (const { state, latency } of statusElements.values()) {
+			setText(state, _('Testing...'), 'neutral');
+			setText(latency, '–');
+		}
 
-	return view;
+		let offset = 0, completionMessage;
+		const completed = new Map();
+		while (offset < connectionSites.length) {
+			const result = await L.resolveDefault(waitForProbe(callConnectionCheck('all', offset), 12000),
+				{ error: 'probe_failed' });
+			if (!button.isConnected)
+				return;
+			if (Array.isArray(result?.results)) {
+				for (const item of result.results) {
+					const elements = statusElements.get(item.site);
+					if (!elements || item.tested === false)
+						continue;
+					completed.set(item.site, !!item.result);
+					if (item.result) {
+						setText(elements.state, item.http_code ? _('HTTP %s').format(item.http_code) : _('Success'), 'success');
+						if (Number.isFinite(item.latency_ms))
+							setText(elements.latency, _('%s ms').format(item.latency_ms));
+					} else {
+						setText(elements.state, item.timed_out ? _('Timed out') : item.error ? _('Unknown') : _('Failed'),
+							item.timed_out || item.error ? 'warning' : 'error');
+					}
+				}
+			}
+			if (result?.timed_out)
+				completionMessage = _('The request timed out. Try again.');
+			else if (result?.error)
+				completionMessage = probeError(result.error);
+			if (completionMessage || !Number.isInteger(result?.next_offset) || result.next_offset <= offset)
+				break;
+			offset = result.next_offset;
+		}
+		for (const [site, { state }] of statusElements)
+			if (!completed.has(site))
+				setText(state, _('No result'), 'neutral');
+
+		const responses = Array.from(completed.values()).filter(Boolean).length;
+		if (!completionMessage && completed.size !== connectionSites.length)
+			completionMessage = probeError();
+		setText(feedback, completionMessage ||
+			_('%s of %s websites returned an HTTP response.').format(responses, connectionSites.length),
+			completionMessage || responses !== connectionSites.length ? 'warning' : 'success');
+	}));
+	return E('section', { class: 'sbp-section' }, [
+		E('div', { class: 'sbp-toolbar' }, [ E('h3', _('Website tests')), button ]),
+		E('p', { class: 'sbp-meta' }, _('The router sends HTTPS requests through its local proxy. An HTTP error still shows that the site responded.')),
+		feedback,
+		results
+	]);
 }
 
-function getRuntimeLog(o, name, _option_index, section_id, _in_table) {
-	const filename = o.option.split('_')[1];
-
-	let section, log_level_el;
-	switch (filename) {
-	case 'sbproxy':
-		section = null;
-		break;
-	case 'sing-box-c':
-		section = 'config';
-		break;
-	case 'sing-box-s':
-		section = 'server';
-		break;
-	}
-
-	if (section) {
-		const selected = uci.get('sbproxy', section, 'log_level') || 'warn';
-		const choices = {
-			trace: _('Trace'),
-			debug: _('Debug'),
-			info: _('Info'),
-			warn: _('Warn'),
-			error: _('Error'),
-			fatal: _('Fatal'),
-			panic: _('Panic')
-		};
-
-		log_level_el = E('select', {
-			'id': o.cbid(section_id),
-			'class': 'cbi-input-select',
-			'style': 'margin-left: 4px; width: 6em;',
-			'change': ui.createHandlerFn(this, (ev) => {
-				uci.set('sbproxy', section, 'log_level', ev.target.value);
-				return o.map.save(null, true).then(() => {
-					ui.changes.apply(true);
-				});
-			})
-		});
-
-		Object.keys(choices).forEach((v) => {
-			log_level_el.appendChild(E('option', {
-				'value': v,
-				'selected': (v === selected) ? '' : null
-			}, [ choices[v] ]));
-		});
-	}
-
-	const callLogTail = rpc.declare({
-		object: 'luci.sbproxy',
-		method: 'log_tail',
-		params: ['type', 'token'],
-		expect: { '': {} },
-		reject: true
-	});
-
-	const callLogClean = rpc.declare({
-		object: 'luci.sbproxy',
-		method: 'log_clean',
-		params: ['type'],
-		expect: { '': {} },
-		reject: true
-	});
-
-	const log_textarea = E('div', { 'id': 'log_textarea' },
-		E('img', {
-			'src': L.resource('icons/loading.svg'),
-			'alt': _('Loading'),
-			'style': 'vertical-align:middle'
-		}, _('Collecting data...'))
-	);
-
+function renderRuntimeLogs(readonly) {
+	const sources = [
+		{ id: 'sbproxy', label: _('SBProxy') },
+		{ id: 'sing-box-c', label: _('sing-box Client'), section: 'config' },
+		{ id: 'sing-box-s', label: _('sing-box Server'), section: 'server' }
+	];
+	const levels = {
+		trace: _('Trace'), debug: _('Debug'), info: _('Info'), warn: _('Warn'),
+		error: _('Error'), fatal: _('Fatal'), panic: _('Panic')
+	};
 	const interval = Math.max(10, L.env.pollinterval);
-	let token = '', shown, generation = 0, cleaning = false;
-	function showLog(text) {
-		if (shown === text) return;
-		shown = text;
-		dom.content(log_textarea, E('pre', { 'wrap': 'pre' }, [text]));
-	}
-	function showLogError(error) {
-		token = '';
-		showLog(_('Unknown error: %s.').format(error));
-	}
-	poll.add(async () => {
-		if (document.hidden || cleaning) return;
-		const requested = generation;
-		try {
-			const result = await callLogTail(filename, token);
-			if (document.hidden || requested !== generation || result.busy || result.unchanged) return;
-			if (result.missing) {
-				token = '';
-				showLog(_('Log file does not exist.'));
-			} else if (typeof result.text === 'string' && result.token) {
-				token = result.token;
-				showLog(result.text.trim() || _('Log is empty.'));
-			} else {
-				showLogError(result.error || _('Failed'));
-			}
-		} catch (error) {
-			if (!document.hidden && requested === generation)
-				showLogError(error);
-		}
-	}, interval);
-
-	async function cleanLog() {
-		generation++;
-		cleaning = true;
-		try {
-			const result = await callLogClean(filename);
-			if (!result.result) {
-				showLogError(result.error || _('Failed'));
-				return;
-			}
-			token = '';
-			showLog(_('Log is empty.'));
-		} catch (error) {
-			showLogError(error);
-		} finally {
-			cleaning = false;
-		}
-	}
-
-	return E([
-		E('style', [ css ]),
-		E('div', {'class': 'cbi-map'}, [
-			E('h3', {'name': 'content', 'style': 'align-items: center; display: flex;'}, [
-				_('%s Log').format(name),
-				log_level_el || '',
-				E('button', {
-					'class': 'btn cbi-button cbi-button-action',
-					'style': 'margin-left: 4px;',
-					'click': ui.createHandlerFn(this, cleanLog)
-				}, [ _('Clean log') ])
-			]),
-			E('div', {'class': 'cbi-section'}, [
-				log_textarea,
-				E('div', {'style': 'text-align:right'},
-					E('small', {}, _('Refresh every %s seconds.').format(interval))
-				)
-			])
+	const picker = E('select', { id: 'sbp-log-source', class: 'cbi-input-select' },
+		sources.map(({ id, label }) => E('option', { value: id }, label)));
+	const clear = E('button', { class: 'btn cbi-button cbi-button-negative', type: 'button' }, _('Clean log'));
+	clear.disabled = readonly;
+	const logs = E('details', { class: 'sbp-disclosure sbp-section' }, [
+		E('summary', _('Logs')),
+		E('div', { class: 'sbp-toolbar' }, [
+			E('div', { class: 'sbp-field' }, [ E('label', { for: 'sbp-log-source' }, _('Log source')), picker ]),
+			clear
 		])
 	]);
+	for (const source of sources) {
+		const output = E('pre', { class: 'sbp-output', tabindex: '0', 'aria-label': _('%s Log').format(source.label) }, _('Collecting data...'));
+		const readError = E('p', { class: 'sbp-notice', role: 'status' });
+		const actionMessage = E('p', { class: 'sbp-notice', role: 'status' });
+		const panel = E('div', [ actionMessage, readError, output ]);
+		Object.assign(source, { output, readError, actionMessage, panel, token: '' });
+		panel.hidden = source !== sources[0];
+		logs.appendChild(panel);
+		if (!source.section)
+			continue;
+
+		const configured = uci.get('sbproxy', source.section, 'log_level');
+		let saved = Object.prototype.hasOwnProperty.call(levels, configured) ? configured : 'warn';
+		const id = 'sbp-log-level-' + source.id;
+		const field = E('select', { id, class: 'cbi-input-select' },
+			Object.entries(levels).map(([value, label]) => E('option', { value }, label)));
+		field.value = saved;
+		field.disabled = readonly || !uci.get('sbproxy', source.section);
+		panel.prepend(E('div', { class: 'sbp-field' }, [ E('label', { for: id }, _('Log level')), field ]));
+		field.addEventListener('change', async () => {
+			if (field.disabled)
+				return;
+			field.disabled = true;
+			setText(actionMessage, '');
+			const desired = field.value;
+			const previous = uci.get('sbproxy', source.section, 'log_level');
+			try {
+				uci.set('sbproxy', source.section, 'log_level', desired);
+				await uci.save();
+				saved = desired;
+				ui.changes.apply(true);
+			} catch (error) {
+				uci.set('sbproxy', source.section, 'log_level', previous);
+				setText(actionMessage, _('Unknown error: %s.').format(error), 'error');
+			} finally {
+				field.value = saved;
+				field.disabled = false;
+			}
+		});
+	}
+	logs.appendChild(E('small', { class: 'sbp-meta' }, _('Refresh every %s seconds.').format(interval)));
+
+	let active = sources[0], revision = 0;
+	const visible = () => logs.isConnected && logs.open && !document.hidden;
+	const refresh = async () => {
+		if (!visible() || active.cleaning || active.pending)
+			return;
+		const source = active;
+		const requested = revision;
+		const current = () => visible() && source === active && requested === revision && !source.cleaning;
+		source.pending = true;
+		try {
+			const result = await callLogTail(source.id, source.token);
+			if (!current() || result?.busy)
+				return;
+			if (result?.unchanged)
+				return;
+			if (result?.missing) {
+				source.token = '';
+				setText(source.output, _('Log file does not exist.'));
+			} else if (typeof result?.text === 'string' && result.token) {
+				source.token = result.token;
+				setText(source.output, result.text.trim() ? result.text : _('Log is empty.'));
+			} else {
+				throw new Error(result?.error || _('Failed'));
+			}
+			setText(source.readError, '', 'neutral');
+		} catch (error) {
+			if (current()) {
+				source.token = '';
+				setText(source.readError, _('Unknown error: %s.').format(error.message || error), 'error');
+			}
+		} finally {
+			source.pending = false;
+			if (visible() && source === active && requested !== revision && !source.cleaning)
+				refresh();
+		}
+	};
+	const visibilityChanged = () => {
+		revision++;
+		refresh();
+	};
+	const pollLogs = () => {
+		if (!logs.isConnected)
+			stopPolling();
+		return refresh();
+	};
+	function stopPolling() {
+		poll.remove(pollLogs);
+		document.removeEventListener('visibilitychange', visibilityChanged);
+	}
+	picker.addEventListener('change', () => {
+		active.panel.hidden = true;
+		active = sources.find((source) => source.id === picker.value);
+		active.panel.hidden = false;
+		clear.disabled = readonly || !!active.cleaning;
+		visibilityChanged();
+	});
+	logs.addEventListener('toggle', () => {
+		visibilityChanged();
+		if (logs.open && logs.isConnected) {
+			poll.add(pollLogs, interval);
+			document.addEventListener('visibilitychange', visibilityChanged);
+		} else {
+			stopPolling();
+		}
+	});
+
+	clear.addEventListener('click', () => {
+		if (clear.disabled)
+			return;
+		const source = active;
+		async function cleanLog() {
+			ui.hideModal();
+			revision++;
+			source.cleaning = true;
+			clear.disabled = true;
+			setText(source.actionMessage, '');
+			try {
+				const result = await callLogClean(source.id);
+				if (!result?.result)
+					throw new Error(result?.error || _('Failed'));
+				source.token = '';
+				setText(source.output, _('Log is empty.'));
+				setText(source.readError, '', 'neutral');
+			} catch (error) {
+				setText(source.actionMessage, _('Unknown error: %s.').format(error.message || error), 'error');
+			} finally {
+				source.cleaning = false;
+				if (active === source)
+					clear.disabled = false;
+			}
+		}
+		ui.showModal(_('Clean log'), [
+			E('p', _('Clear the %s log?').format(source.label)),
+			E('div', { class: 'right' }, [
+				E('button', { class: 'btn cbi-button', type: 'button', 'data-modal-cancel': true, click: ui.hideModal }, _('Cancel')),
+				' ',
+				E('button', { class: 'btn cbi-button cbi-button-negative', type: 'button', click: cleanLog }, _('Clean log'))
+			])
+		]);
+	});
+	return logs;
 }
 
 return view.extend({
-	render() {
-		let m, s, o;
+	load() {
+		return L.resolveDefault(uci.load('sbproxy'), null);
+	},
 
-		m = new form.Map('sbproxy');
-
-		s = m.section(form.NamedSection, 'config', 'sbproxy');
-		s.anonymous = true;
-
-		o = s.option(form.DummyValue, '_connection_status');
-		o.render = L.bind(getConnectionStatus, this);
-
-		o = s.option(form.DummyValue, '_network_diagnostics');
-		o.render = renderNetworkDiagnostics;
-
-		s = m.section(form.NamedSection, 'config', 'sbproxy');
-		s.anonymous = true;
-
-		o = s.option(form.DummyValue, '_sbproxy_logview');
-		o.render = L.bind(getRuntimeLog, this, o, _('SBProxy'));
-
-		o = s.option(form.DummyValue, '_sing-box-c_logview');
-		o.render = L.bind(getRuntimeLog, this, o, _('sing-box Client'));
-
-		o = s.option(form.DummyValue, '_sing-box-s_logview');
-		o.render = L.bind(getRuntimeLog, this, o, _('sing-box Server'));
-
-		return m.render();
+	render(config) {
+		sbpUI.loadStyles();
+		const controls = createProbeControls();
+		const readonly = typeof L.hasViewPermission === 'function' && !L.hasViewPermission();
+		return E('div', { class: 'sbp-page sbp-page--status' }, [
+			E('h2', _('Service Status')),
+			renderServiceStatus(config),
+			renderNetworkDiagnostics(controls),
+			renderWebsiteChecks(controls),
+			renderRuntimeLogs(readonly),
+			renderProbeSettings(controls, readonly)
+		]);
 	},
 
 	handleSaveApply: null,
