@@ -207,6 +207,52 @@
 	outline-offset: 2px;
 }
 
+/* Keep native actions in keyboard order, with room for the selected apply label and its arrow. */
+#view:has(> .sbp-page) > .cbi-page-actions > :is(.cbi-button, .cbi-dropdown) {
+	order: 0;
+}
+
+@media (max-width: 720px) {
+	#view:has(> .sbp-page) > .cbi-page-actions:not(:empty) {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: .375rem;
+	}
+
+	#view:has(> .sbp-page) > .cbi-page-actions::after {
+		content: none;
+	}
+
+	/* Themes can otherwise shrink the split button below the label and arrow's combined width. */
+	#view:has(> .sbp-page) > .cbi-page-actions > :is(.cbi-button, .cbi-dropdown) {
+		flex: 0 0 auto;
+	}
+
+	#view:has(> .sbp-page) > .cbi-page-actions > .cbi-dropdown > ul:not(.dropdown) {
+		inline-size: auto;
+	}
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+	#view:has(> .sbp-page) > .cbi-page-actions > .cbi-dropdown > .open {
+		box-sizing: border-box;
+		min-inline-size: 44px;
+		min-block-size: 44px;
+	}
+
+	/* Touch dropdowns normally open downwards, past a command bar near the viewport edge. */
+	#view:has(> .sbp-page) > .cbi-page-actions > .cbi-dropdown[open] > ul.dropdown {
+		top: auto !important;
+		bottom: 100% !important;
+	}
+
+	#view:has(> .sbp-page) > .cbi-page-actions > .cbi-dropdown > ul.dropdown > li {
+		box-sizing: border-box;
+		min-block-size: 44px;
+	}
+}
+
 @media (max-width: 600px), (pointer: coarse) {
 	:where(.sbp-page, .sbp-dialog, .cbi-modal:has(> .sbp-page), #view:has(> .sbp-page) > .cbi-page-actions) :is(.btn, .cbi-button),
 	.sbp-page :is(.sbp-toolbar, .sbp-actions, .sbp-field) :is(select, label),
