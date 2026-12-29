@@ -213,11 +213,18 @@ let stubValidator = {
 return view.extend({
 	load() {
 		const config = uci.load('sbproxy');
+		const wireless = uci.load('wireless').catch((error) => {
+			if (error?.name === 'RPCError' && /^RPC call to uci\/get failed with ubus code 4\b/.test(error.message || '')) {
+				uci.unload?.('wireless');
+				return [];
+			}
+			throw error;
+		});
 		return Promise.all([
 			config,
 			sb.getBuiltinFeatures(),
 			network.getHostHints(),
-			uci.load('wireless'),
+			wireless,
 			config.then(() => uci.get('sbproxy', 'control', 'ingress_enabled') === '1' ? L.resolveDefault(callIngressStatus(), {}) : {})
 		]);
 	},
@@ -309,7 +316,7 @@ return view.extend({
 			o.renderWidget = () => E('span', {}, [description]);
 		}
 
-		o = s.taboption('routing', form.RichListValue, 'main_node', _('Main node'));
+		o = s.taboption('routing', form.RichListValue ?? form.ListValue, 'main_node', _('Main node'));
 		o.value('nil', _('No node selected'));
 		o.value('urltest', _('URLTest'));
 		for (let i in proxy_nodes)
@@ -395,7 +402,7 @@ return view.extend({
 		o.depends('routing_mode', 'custom');
 
 		ss = o.subsection;
-		so = ss.option(form.RichListValue, 'default_outbound', _('Default outbound'),
+		so = ss.option(form.RichListValue ?? form.ListValue, 'default_outbound', _('Default outbound'),
 			_('Default outbound for connections not matched by any routing rules.'));
 		so.load = function(section_id) {
 			delete this.keylist;
@@ -415,7 +422,7 @@ return view.extend({
 		so.default = 'nil';
 		so.rmempty = false;
 
-		so = ss.option(form.RichListValue, 'default_outbound_dns', _('Default outbound DNS'),
+		so = ss.option(form.RichListValue ?? form.ListValue, 'default_outbound_dns', _('Default outbound DNS'),
 			_('Default DNS server for resolving domain name in the server address.'));
 		so.load = function(section_id) {
 			delete this.keylist;
@@ -617,7 +624,7 @@ return view.extend({
 		go = groups.taboption('general', form.Value, 'label', _('Name'));
 		go.rmempty = false;
 		go.modalonly = true;
-		go = groups.taboption('general', form.RichListValue, 'node', _('Target'));
+		go = groups.taboption('general', form.RichListValue ?? form.ListValue, 'node', _('Target'));
 		go.value('_main', _('Main node / URLTest'));
 		go.value('_direct', _('Direct'));
 		for (const id in proxy_nodes) go.value(id, proxy_nodes[id]);
@@ -761,7 +768,7 @@ return view.extend({
 		so.rmempty = false;
 		so.editable = true;
 
-		so = ss.option(form.RichListValue, 'node', _('Node'),
+		so = ss.option(form.RichListValue ?? form.ListValue, 'node', _('Node'),
 			_('Outbound node'));
 		so.value('urltest', _('URLTest'));
 		for (let i in proxy_nodes)
@@ -770,8 +777,11 @@ return view.extend({
 			settings.keepChoice(so, res.node, _('Unavailable node: %s'));
 		});
 		so.validate = L.bind(sb.validateUniqueValue, this, data[0], 'routing_node', 'node');
+		so.textvalue = function(id) {
+			return E('span', {}, [settings.choiceLabel(this, id)]);
+		};
 
-		so = ss.option(form.RichListValue, 'outbound', _('Outbound'),
+		so = ss.option(form.RichListValue ?? form.ListValue, 'outbound', _('Outbound'),
 			_('The tag of the upstream outbound.<br/>Other dial fields will be ignored when enabled.'));
 		so.load = function(section_id) {
 			delete this.keylist;
@@ -1024,7 +1034,7 @@ return view.extend({
 			return E('span', {}, [settings.choiceLabel(this, id)]);
 		};
 
-		so = ss.taboption('field_other', form.RichListValue, 'outbound', _('Outbound'),
+		so = ss.taboption('field_other', form.RichListValue ?? form.ListValue, 'outbound', _('Outbound'),
 			_('Tag of the target outbound.'));
 		so.load = function(section_id) {
 			delete this.keylist;
@@ -1534,7 +1544,7 @@ return view.extend({
 			return E('span', {}, [settings.choiceLabel(this, id)]);
 		};
 
-		so = ss.taboption('field_other', form.RichListValue, 'server', _('DNS server'),
+		so = ss.taboption('field_other', form.RichListValue ?? form.ListValue, 'server', _('DNS server'),
 			_('Tag of the target dns server.'));
 		so.load = function(section_id) {
 			delete this.keylist;

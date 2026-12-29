@@ -61,13 +61,91 @@ function revealInvalidField(root) {
 	requestAnimationFrame(() => {
 		// Map.save() displays LuCI's error dialog on the main page.
 		const dismiss = root.closest('.modal') ? null :
-			document.querySelector('body.modal-overlay-active #modal_overlay [data-modal-cancel]');
+			document.querySelector('body.modal-overlay-active #modal_overlay [data-modal-cancel], body.modal-overlay-active #modal_overlay .right > button, body.modal-overlay-active #modal_overlay .right > .btn');
 		if (dismiss)
 			dismiss.addEventListener('click', () => requestAnimationFrame(focus), { once: true });
 		else
 			focus();
 	});
 }
+
+function isDynamicList(widget) {
+	return (typeof ui.DynamicList === 'function' && widget instanceof ui.DynamicList) ||
+		!!widget?.node?.classList?.contains('cbi-dynlist');
+}
+
+function dynamicListInput(widget) {
+	return widget?.node?.querySelector(':scope > .add-item > input[type="text"], :scope > .add-item .create-item-input') || null;
+}
+
+function dynamicListItems(widget) {
+	return Array.from(widget.node.querySelectorAll(':scope > .item > input[type="hidden"]'), el => el.value);
+}
+
+/* Draft helpers start — also exercised by frontend regression tests. */
+function readWidgetState(widget) {
+	if (isDynamicList(widget)) {
+		return {
+			dynamicList: true,
+			items: dynamicListItems(widget),
+			input: dynamicListInput(widget)?.value ?? ''
+		};
+	}
+	return { dynamicList: false, value: widget.getValue() };
+}
+
+function captureDraft(widgets, initialValues) {
+	const draft = new Map();
+	for (const [id, widget] of widgets) {
+		const initial = initialValues?.get(id);
+		const current = readWidgetState(widget);
+		if (current.dynamicList) {
+			const initialItems = initial?.dynamicList ? initial.items : null;
+			const initialInput = initial?.dynamicList ? initial.input : '';
+			const itemsChanged = !initialItems || JSON.stringify(current.items) !== JSON.stringify(initialItems);
+			const inputChanged = current.input !== initialInput;
+			if (itemsChanged || inputChanged) {
+				draft.set(id, {
+					dynamicList: true,
+					items: current.items,
+					itemsChanged,
+					input: current.input,
+					inputChanged
+				});
+			}
+		}
+		else if (!initial || initial.dynamicList || JSON.stringify(current.value) !== JSON.stringify(initial.value)) {
+			draft.set(id, current);
+		}
+	}
+	return draft;
+}
+
+function restoreDraft(widgets, draft) {
+	const restoredInputs = [];
+	for (const [id, entry] of draft) {
+		const widget = widgets.get(id);
+		if (!widget)
+			continue;
+		if (entry.dynamicList && isDynamicList(widget)) {
+			if (entry.itemsChanged)
+				widget.setValue(entry.items);
+			if (entry.inputChanged) {
+				const input = dynamicListInput(widget);
+				if (input) {
+					input.value = entry.input;
+					input.dispatchEvent(new Event('keyup'));
+					restoredInputs.push(input);
+				}
+			}
+		}
+		else if (!entry.dynamicList) {
+			widget.setValue(entry.value);
+		}
+	}
+	return restoredInputs;
+}
+/* Draft helpers end */
 
 function formWidgets(root) {
 	const widgets = new Map();
@@ -112,11 +190,14 @@ function mapLayout(map, view, arrange) {
 				updateDisclosures(root);
 
 			const widgets = formWidgets(root);
-			this.settingsInitialValues = new Map(Array.from(widgets, ([id, widget]) => [id, JSON.stringify(widget.getValue())]));
+			this.settingsInitialValues = new Map(Array.from(widgets, ([id, widget]) => [id, readWidgetState(widget)]));
 			if (this.settingsDraft) {
-				for (const [id, value] of this.settingsDraft)
-					widgets.get(id)?.setValue(value);
+				const restoredInputs = restoreDraft(widgets, this.settingsDraft);
 				this.checkDepends();
+				for (const input of restoredInputs)
+					input.dispatchEvent(new Event('keyup'));
+				if (restoredInputs.length)
+					ui.tabs.updateTabs(null, root);
 				for (const id of activeTabs)
 					activatePane(this.findElement('id', id));
 			}
@@ -258,12 +339,7 @@ return baseclass.extend({
 		};
 		grid.handleModalSave = async function(...args) {
 			const parent = this.map;
-			parent.settingsDraft = new Map();
-			for (const [id, widget] of formWidgets(parent.root)) {
-				const value = widget.getValue();
-				if (JSON.stringify(value) !== parent.settingsInitialValues.get(id))
-					parent.settingsDraft.set(id, value);
-			}
+			parent.settingsDraft = captureDraft(formWidgets(parent.root), parent.settingsInitialValues);
 			try {
 				await handleModalSave.apply(this, args);
 			}
@@ -271,17 +347,28 @@ return baseclass.extend({
 				delete parent.settingsDraft;
 			}
 		};
-		grid.handleRemove = function(id) {
+		grid.handleRemove = function(id, ev) {
 			if (this.map.readonly)
 				return;
 
+			const trigger = ev?.currentTarget || document.activeElement;
 			const name = this.titleFn('sectiontitle', id) || id;
+			const cancel = () => {
+				ui.hideModal();
+				if (trigger?.isConnected) {
+					if (trigger.disabled)
+						requestAnimationFrame(() => { if (trigger.isConnected) trigger.focus(); });
+					else
+						trigger.focus();
+				}
+			};
 			ui.showModal(_('Delete'), [
 				E('p', { class: 'sbp-settings-confirm-label' }, [_('Delete “%s”?').format(name)]),
-				E('div', { class: 'button-row' }, [
-					E('button', { class: 'btn cbi-button', 'data-modal-cancel': true, click: ui.hideModal }, [_('Cancel')]),
+				E('div', { class: 'button-row right' }, [
+					E('button', { class: 'btn cbi-button', type: 'button', 'data-modal-cancel': true, click: cancel }, [_('Cancel')]),
 					E('button', {
 						class: 'btn cbi-button cbi-button-remove',
+						type: 'button',
 						click: ui.createHandlerFn(this, () => {
 							ui.hideModal();
 							const config = this.uciconfig ?? this.map.config;
