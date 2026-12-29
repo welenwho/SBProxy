@@ -1,0 +1,141 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+
+.sbp-page {
+	--sbp-border: var(--border-color-medium, color-mix(in srgb, currentColor 24%, transparent));
+	--sbp-muted: var(--text-color-high, inherit);
+	--sbp-surface: var(--background-color-medium, transparent);
+	--sbp-accent: var(--primary-color-high, currentColor);
+	--sbp-success: #167047;
+	--sbp-error: #a32e28;
+	--sbp-warning: #825000;
+	min-inline-size: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-darkmode="false"]) .sbp-page {
+		--sbp-success: #7fdbb1;
+		--sbp-error: #ffa8a4;
+		--sbp-warning: #f7d28d;
+	}
+}
+
+:root[data-darkmode="true"] .sbp-page {
+	--sbp-success: #7fdbb1;
+	--sbp-error: #ffa8a4;
+	--sbp-warning: #f7d28d;
+}
+
+.sbp-page :is(.sbp-toolbar, .sbp-actions, .sbp-field) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .5rem .75rem;
+	min-inline-size: 0;
+}
+
+.sbp-page .sbp-toolbar {
+	justify-content: space-between;
+	margin-block-end: .5rem;
+}
+
+.sbp-page :is(.sbp-toolbar, .sbp-summary) > :is(h2, h3, h4, p) {
+	margin: 0;
+}
+
+.sbp-page .sbp-section {
+	margin-block: 1rem;
+}
+
+.sbp-page .sbp-summary {
+	padding: .75rem 1rem;
+	border: 1px solid var(--sbp-border);
+	border-radius: 4px;
+	background: var(--sbp-surface);
+}
+
+.sbp-page .sbp-meta {
+	color: var(--sbp-muted);
+	font-size: .925em;
+}
+
+.sbp-page :is(.sbp-meta, .sbp-summary, .sbp-notice, .sbp-list) {
+	overflow-wrap: anywhere;
+}
+
+.sbp-page .sbp-notice {
+	margin-block: .5rem;
+	padding: .5rem .75rem;
+	border-inline-start: 3px solid var(--sbp-accent);
+	background: var(--sbp-surface);
+}
+
+.sbp-page .sbp-notice[data-state="warning"],
+.sbp-page .sbp-notice[data-state="error"] {
+	border-inline-start-color: currentColor;
+}
+
+.sbp-page .sbp-notice:empty {
+	display: none;
+}
+
+.sbp-page .sbp-list {
+	margin-block: .5rem;
+}
+
+.sbp-page .sbp-status {
+	font-weight: 600;
+}
+
+.sbp-page .sbp-status[data-state="success"] {
+	color: var(--sbp-success);
+}
+
+.sbp-page [data-state="error"]:is(.sbp-status, .sbp-notice) {
+	color: var(--sbp-error);
+}
+
+.sbp-page [data-state="warning"]:is(.sbp-status, .sbp-notice) {
+	color: var(--sbp-warning);
+}
+
+.sbp-page .sbp-disclosure {
+	border-block-start: 1px solid var(--sbp-border);
+	padding-block-start: .25rem;
+}
+
+.sbp-page .sbp-disclosure > summary {
+	cursor: pointer;
+	min-block-size: 2.25rem;
+	padding-block: .5rem;
+	font-weight: 600;
+}
+
+.sbp-page .sbp-output {
+	box-sizing: border-box;
+	max-block-size: 22rem;
+	max-inline-size: 100%;
+	margin-block: .5rem;
+	padding: .75rem;
+	overflow: auto;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.sbp-page :is(.sbp-toolbar, .sbp-actions, .sbp-field) > :is(button, input, select) {
+	min-inline-size: 0;
+	max-inline-size: 100%;
+}
+
+.sbp-page :is(.sbp-toolbar, .sbp-actions, .sbp-field) :is(button, a, input, select):focus-visible,
+.sbp-page :is(.sbp-disclosure > summary, .sbp-output):focus-visible {
+	outline: 2px solid var(--sbp-accent);
+	outline-offset: 2px;
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+	.sbp-page :is(.sbp-toolbar, .sbp-actions, .sbp-field) :is(button, .cbi-button, select, label),
+	.sbp-page .sbp-disclosure > summary {
+		box-sizing: border-box;
+		min-block-size: 44px;
+	}
+}
