@@ -1,25 +1,35 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const client = fs.readFileSync(new URL('../htdocs/luci-static/resources/view/sbproxy/client.js', import.meta.url), 'utf8');
-const helper = client.slice(client.indexOf('function proxyModeDepends('), client.indexOf('function renderStatus('));
+const helper = client.slice(client.indexOf('function proxyModeDepends('), client.indexOf('function firewallHostHints('));
 const fields = [];
-const s = { taboption(tab, type, name, label) {
+function field(tab, name, label) {
   const o = { tab, name, label, dependencies: [], values: [],
     depends(a, b) { this.dependencies.push(typeof a === 'string' ? { [a]: b } : a); },
     value(value, label) { this.values.push([value, label]); }
   };
-  fields.push(o);
+  return o;
+}
+const s = { taboption(tab, type, name, label) {
+  const o = field(tab, name, label);
+  if (name === '_routing')
+    o.subsection = { option: (_type, key, title) => field(tab, key, title) };
+  else
+    fields.push(o);
   return o;
 } };
 const start = client.indexOf("o = s.taboption('routing', form.ListValue, 'routing_mode'");
 const end = client.indexOf("o = s.taboption('diversion'", start);
+const dashboardStart = client.indexOf("o = s.taboption('dashboard', form.Flag, 'dashboard_enabled'");
+const dashboardEnd = client.indexOf("s.tab('advanced'", dashboardStart);
 assert(start > 0 && end > start);
 const oldFormat = String.prototype.format;
 String.prototype.format = function(...args) { let i = 0; return this.replace(/%[sh]/g, () => String(args[i++])); };
 try {
   Function('s', 'form', 'sb', '_', 'features', 'proxy_nodes', 'subscription_sources', 'common_routing_ports',
-    helper + '\nlet o;\n' + client.slice(start, end))(
-    s, {}, {}, s => s, { with_gvisor: true }, { node1: 'Test node' }, [], '80,443'
+    'settings', 'uci', 'data', helper + '\nlet o, ss, so;\n' + client.slice(start, end) + client.slice(dashboardStart, dashboardEnd))(
+    s, {}, { dns_strategy: {} }, s => s, { with_gvisor: true }, { node1: 'Test node' }, [], '80,443',
+    { keepChoice() {} }, { get() {} }, ['sbproxy']
   );
 } finally {
   if (oldFormat) String.prototype.format = oldFormat;
@@ -31,7 +41,8 @@ assert.equal(String(fields[0].label), 'Proxy mode');
 assert.deepEqual(fields[0].values.map(v => v[0]), ['disabled', 'bypass_mainland_china', 'custom', 'global']);
 assert.equal(fields[0].default, 'disabled');
 assert.equal(fields[0].dependencies.length, 0);
-assert.deepEqual(fields.slice(0, 3).map(f => f.name), ['routing_mode', 'routing_port', 'routing_port_extra']);
+assert.deepEqual(fields.slice(0, 2).map(f => f.name), ['routing_mode', 'main_node']);
+assert(fields.findIndex(f => f.name === 'routing_port') > fields.findIndex(f => f.name === 'main_node'));
 assert.equal(String(fields.find(f => f.name === 'routing_port').label), 'Proxy ports');
 function visible(field, state) {
   return !field.dependencies.length || field.dependencies.some(d => Object.entries(d).every(([k, v]) => state[k] === v));
@@ -46,12 +57,14 @@ for (const mode of ['disabled', 'bypass_mainland_china', 'custom', 'global']) {
     for (const field of fields.filter(f => !visible(f, state) && f.name !== '_open_dashboard'))
       assert.equal(field.retain, true, field.name);
   } else {
-    assert.deepEqual(shown.slice(0, 3).map(f => f.name), ['routing_mode', 'routing_port', 'routing_port_extra']);
+    assert.deepEqual(shown.filter(f => f.name.startsWith('routing_')).map(f => f.name),
+      ['routing_mode', 'routing_port', 'routing_port_extra']);
     assert(shown.some(f => f.name === 'dashboard_enabled'));
     for (const ports of ['', '80,443']) {
       const portState = { ...state, routing_port: ports };
       assert(!visible(fields.find(f => f.name === 'routing_port_extra'), portState));
-      assert.deepEqual(fields.filter(f => visible(f, portState)).slice(0, 2).map(f => f.name), ['routing_mode', 'routing_port']);
+      assert.deepEqual(fields.filter(f => f.name.startsWith('routing_') && visible(f, portState)).map(f => f.name),
+        ['routing_mode', 'routing_port']);
     }
     const dashboardOff = { ...state, dashboard_enabled: '0' };
     assert.deepEqual(fields.filter(f => f.tab === 'dashboard' && visible(f, dashboardOff)).map(f => f.name), ['dashboard_enabled']);
@@ -85,7 +98,7 @@ assert.deepEqual(checkExtra.normalize(' 6002, 7000-7010 6002 '), ['6002', '7000-
 assert(fields.find(f => f.name === 'main_node').values.some(v => v[0] === 'nil'));
 assert.match(client, /current\?\.proxy_enabled === false/);
 const tabs = [...client.matchAll(/\bs\.tab\('([^']+)'/g)].map(m => m[1]);
-assert.deepEqual(tabs.slice(-2), ['control', 'advanced']);
+assert.deepEqual(tabs.slice(-3), ['control', 'dashboard', 'advanced']);
 assert.equal(tabs.filter(t => t === 'advanced').length, 1);
 assert(client.indexOf("s.tab('advanced'") < client.indexOf("s.taboption('advanced'"));
-console.log('Proxy mode UI tests passed: stable first three fields, off hides IPv6/dashboard, advanced tab last, saved values retained');
+console.log('Proxy mode UI tests passed: main node before ports, off hides IPv6/dashboard, advanced tab last, saved values retained');

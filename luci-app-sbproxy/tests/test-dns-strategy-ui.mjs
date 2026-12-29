@@ -67,7 +67,7 @@ String.prototype.format = function (...args) {
 };
 try {
 	Function(
-		's', 'form', 'sb', '_', 'L', 'uci', 'data',
+		'dnsSettings', 'form', 'sb', '_', 'L', 'uci', 'data',
 		'let o, ss, so;\n' + dnsRuleBlock
 	)(
 		s,

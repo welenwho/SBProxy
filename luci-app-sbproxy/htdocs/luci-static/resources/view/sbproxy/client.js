@@ -16,6 +16,8 @@
 'require view';
 
 'require sbproxy as sb';
+'require sbproxy.settings as settings';
+'require sbproxy-ui as sbpUI';
 'require tools.firewall as fwtool';
 'require tools.widgets as widgets';
 
@@ -148,20 +150,41 @@ function proxyModeDepends(option, extra, modes) {
 		option.depends(Object.assign({ routing_mode: mode }, extra || {}));
 }
 
-function renderStatus(isRunning, version, currentNode) {
-	let spanTemp = '<em><span style="color:%s"><strong>%s (sing-box v%s) %s</strong></span></em>';
-	let renderHTML;
-	let statusColor = isRunning ? 'green' : 'red';
-	let nodeColor = '#1e90ff';
-	if (isRunning)
-		renderHTML = spanTemp.format(statusColor, _('SBProxy'), version, _('RUNNING'));
-	else
-		renderHTML = spanTemp.format(statusColor, _('SBProxy'), version, _('NOT RUNNING'));
+function firewallHostHints(hosts) {
+	// LuCI firewall helpers have used both a host dictionary and the Hosts API.
+	return Object.defineProperties({ ...hosts.hosts }, {
+		getMACHints: { value: hosts.getMACHints?.bind(hosts) },
+		getIPHints: { value: hosts.getIPHints?.bind(hosts) }
+	});
+}
 
-	if (currentNode)
-		renderHTML += '<div><em><span style="color:%s"><strong>%s</strong></span></em></div>'.format(nodeColor, '%h'.format(currentNode));
+function arrangeRouting(root, open) {
+	const pane = root.querySelector('[data-tab-title][data-tab="routing"]');
+	settings.groupFields(pane, 'urltest', _('URLTest settings'), [
+		'main_urltest_smart', 'main_urltest_smart_bandwidth', 'main_urltest_interval',
+		'main_urltest_tolerance', 'main_urltest_interrupt_exist_connections'
+	], open);
+	settings.groupFields(pane, 'tun', _('TUN and IPv6'), [
+		'ipv6_support', 'proxy_dns_ipv4_only', 'tun_route_exclude_ipv4_ips',
+		'tun_route_exclude_ipv6_ips', 'tun_route_exclude_tailscale'
+	], open);
+	const custom = pane.querySelector('[data-name="_routing"] .cbi-section-node');
+	if (custom)
+		settings.groupFields(custom, 'custom', _('Advanced routing settings'), [
+			'udp_timeout', 'bypass_cn_traffic', 'domain_strategy'
+		], open);
+}
 
-	return renderHTML;
+function arrangeRule(root, open) {
+	const pane = root.querySelector('[data-tab-title][data-tab="field_other"]');
+	const action = pane.querySelector('[data-name="action"]');
+	const enabled = pane.querySelector('[data-name="enabled"]');
+	const target = pane.querySelector('[data-name="outbound"], [data-name="server"]');
+	enabled.after(action, target);
+	settings.groupFields(pane, 'match', _('Other matching fields'), [
+		'mode', 'ip_version', 'query_type', 'network', 'protocol', 'client', 'user', 'rule_set',
+		'rule_set_ip_cidr_match_source', 'invert'
+	], open);
 }
 
 let stubValidator = {
@@ -190,14 +213,15 @@ return view.extend({
 	},
 
 	render(data) {
+		sbpUI.loadStyles();
 		let m, s, o, ss, so;
 
 		let features = data[1],
-		    hosts = data[2]?.hosts,
+		    hosts = firewallHostHints(data[2]),
 		    common_routing_ports = uci.get('sbproxy', 'infra', 'common_port') || '';
 
 		/* Cache all configured proxy nodes, they will be called multiple times */
-		let proxy_nodes = {};
+		let proxy_nodes = Object.create(null);
 		uci.sections(data[0], 'node', (res) => {
 			let nodeaddr = res.address || '',
 			    nodeport = res.port || '',
@@ -236,45 +260,23 @@ return view.extend({
 			subscription_sources.push({ hash, title });
 		}
 
-		m = new form.Map('sbproxy', _('SBProxy'),
-			_('The modern ImmortalWrt proxy platform for ARM64/AMD64. — AI Edition'));
-
-		s = m.section(form.TypedSection);
-			s.render = function () {
-				poll.add(function () {
-					return Promise.all([
-						L.resolveDefault(sb.getServiceStatus('sing-box-c'), false),
-						L.resolveDefault(callCurrentNode(), null)
-					]).then((res) => {
-					let isRunning = res[0],
-					    current = res[1],
-					    current_label = null;
-
-					if (current?.proxy_enabled === false)
-						current_label = _('Proxy disabled');
-					else if (current?.mode === 'urltest') {
-						let active = current.active || {};
-						let nodeName = (active?.id && active.id !== 'urltest') ? (proxy_nodes[active.id] || active.label || active.id) : _('Invalid node');
-
-						current_label = (current.smart ? _('Smart selection: %s') : _('URLTest: %s')).format(nodeName);
-					}
-
-						let view = document.getElementById('service_status');
-						if (view)
-							view.innerHTML = renderStatus(isRunning, features.version, current_label);
-
-						});
-				});
-
-			return E('div', { class: 'cbi-section', id: 'status_bar' }, [
-				E('p', { id: 'service_status' }, _('Collecting data...'))
-			]);
-		}
+		m = new form.Map('sbproxy', _('Client Settings'));
+		settings.addStatus(m, 'sing-box-c', features.version, () =>
+			callCurrentNode().then(current => {
+				if (current?.proxy_enabled === false)
+					return _('Proxy disabled');
+				if (current?.mode === 'urltest') {
+					const active = current.active;
+					const name = active?.id && active.id !== 'urltest' ?
+						(proxy_nodes[active.id] || active.label || active.id) : _('Invalid node');
+					return (current.smart ? _('Smart selection: %s') : _('URLTest: %s')).format(name);
+				}
+				return '';
+			}));
 
 		s = m.section(form.NamedSection, 'config', 'sbproxy');
 
 		s.tab('routing', _('Routing Settings'));
-		s.tab('dashboard', _('Dashboard'));
 		s.tab('diversion', _('Rule Diversion'));
 
 		// Always first; never depend on the selected node or proxy mode.
@@ -287,54 +289,28 @@ return view.extend({
 		o.default = 'disabled';
 		o.rmempty = false;
 
-		o = s.taboption('routing', form.Value, 'routing_port', _('Proxy ports'),
-			_('Choose all ports, common ports, or enter a comma-separated custom list. A custom list replaces the common ports.'));
-		proxyModeDepends(o);
-		o.retain = true;
-		o.value('', _('All ports'));
-		o.value('common', _('Common ports + additional ports'));
-		o.validate = function(section_id, value) {
-			if (section_id && value && value !== 'common') {
-
-				let ports = [];
-				for (let i of value.split(',')) {
-					if (!stubValidator.apply('port', i) && !stubValidator.apply('portrange', i))
-						return _('Expecting: %s').format(_('valid port value'));
-					if (ports.includes(i))
-						return _('Port %s already exists!').format(i);
-					ports = ports.concat(i);
-				}
-			}
-
-			return true;
-		}
-
-		o = s.taboption('routing', form.Value, 'routing_port_extra', _('Additional ports'),
-			_('Enter extra ports or ranges on one line, separated by commas or spaces.'));
-		proxyModeDepends(o, { routing_port: 'common' });
-		o.retain = true;
-		o.rmempty = true;
-		o.placeholder = '6002, 7000-7010';
-		o.tooltip = _('Built-in common ports: %s').format(
-			common_routing_ports.replace(/,/g, ', '));
-		o.validate = function(section_id, value) {
-			return validateExtraPorts(value);
-		}
-		o.write = function(section_id, value) {
-			return uci.set('sbproxy', section_id, 'routing_port_extra', normalizeExtraPorts(value).join(','));
-		}
-
-		o = s.taboption('routing', form.ListValue, 'main_node', _('Main node'),
-			_('Disable is retained for compatibility. Use Proxy mode to turn the proxy off while keeping the selected node.'));
-		o.value('nil', _('Disable'));
+		o = s.taboption('routing', form.RichListValue, 'main_node', _('Main node'));
+		o.value('nil', _('No node selected'));
 		o.value('urltest', _('URLTest'));
 		for (let i in proxy_nodes)
 			o.value(i, proxy_nodes[i]);
+		settings.keepChoice(o, uci.get(data[0], 'config', 'main_node'), _('Unavailable node: %s'));
 		o.default = 'nil';
 		o.depends('routing_mode', 'bypass_mainland_china');
 		o.depends('routing_mode', 'global');
 		o.rmempty = false;
 		o.retain = true;
+
+		if (!Object.keys(proxy_nodes).length) {
+			o = s.taboption('routing', form.DummyValue, '_no_nodes', _('Node Settings'));
+			proxyModeDepends(o);
+			o.renderWidget = function() {
+				return E('p', { class: 'sbp-notice' }, [
+					_('No proxy nodes configured.'), ' ',
+					E('a', { href: L.url('admin/vpn/sbproxy/node') }, [_('Node Settings')])
+				]);
+			};
+		}
 
 		o = s.taboption('routing', sb.CBIStaticList, 'main_urltest_nodes', _('URLTest nodes'),
 			_('Manually selected nodes to test.'));
@@ -394,6 +370,100 @@ return view.extend({
 		o.rmempty = false;
 		proxyModeDepends(o, { main_node: 'urltest' }, ['bypass_mainland_china', 'global']);
 		o.retain = true;
+
+		o = s.taboption('routing', form.SectionValue, '_routing', form.NamedSection, 'routing', 'sbproxy');
+		o.depends('routing_mode', 'custom');
+
+		ss = o.subsection;
+		so = ss.option(form.RichListValue, 'default_outbound', _('Default outbound'),
+			_('Default outbound for connections not matched by any routing rules.'));
+		so.load = function(section_id) {
+			delete this.keylist;
+			delete this.vallist;
+
+			this.value('nil', _('Disable (the service)'));
+			this.value('direct-out', _('Direct'));
+			this.value('reject', _('Reject'));
+			uci.sections(data[0], 'routing_node', (res) => {
+				if (res.enabled === '1')
+					this.value(res['.name'], res.label || res['.name']);
+			});
+			settings.keepChoice(this, uci.get(data[0], section_id, 'default_outbound'), _('Unavailable outbound: %s'));
+
+			return this.super('load', section_id);
+		}
+		so.default = 'nil';
+		so.rmempty = false;
+
+		so = ss.option(form.RichListValue, 'default_outbound_dns', _('Default outbound DNS'),
+			_('Default DNS server for resolving domain name in the server address.'));
+		so.load = function(section_id) {
+			delete this.keylist;
+			delete this.vallist;
+
+			this.value('default-dns', _('Default DNS (issued by WAN)'));
+			this.value('system-dns', _('System DNS'));
+			uci.sections(data[0], 'dns_server', (res) => {
+				if (res.enabled === '1')
+					this.value(res['.name'], res.label || res['.name']);
+			});
+			settings.keepChoice(this, uci.get(data[0], section_id, 'default_outbound_dns'), _('Unavailable DNS server: %s'));
+
+			return this.super('load', section_id);
+		}
+		so.default = 'default-dns';
+		so.rmempty = false;
+
+		so = ss.option(form.Value, 'udp_timeout', _('UDP NAT expiration time'),
+			_('In seconds.'));
+		so.datatype = 'uinteger';
+		so.placeholder = '300';
+
+		so = ss.option(form.Flag, 'bypass_cn_traffic', _('Bypass CN traffic'),
+			_('Bypass mainland China traffic using sing-box routing rules.'));
+		so.rmempty = false;
+
+		so = ss.option(form.ListValue, 'domain_strategy', _('Domain strategy'),
+			_('If set, the requested domain name will be resolved to IP before routing.'));
+		for (let i in sb.dns_strategy)
+			so.value(i, sb.dns_strategy[i]);
+
+		o = s.taboption('routing', form.Value, 'routing_port', _('Proxy ports'),
+			_('Choose all ports, common ports, or enter a comma-separated custom list. A custom list replaces the common ports.'));
+		proxyModeDepends(o);
+		o.retain = true;
+		o.value('', _('All ports'));
+		o.value('common', _('Common ports + additional ports'));
+		o.validate = function(section_id, value) {
+			if (section_id && value && value !== 'common') {
+
+				let ports = [];
+				for (let i of value.split(',')) {
+					if (!stubValidator.apply('port', i) && !stubValidator.apply('portrange', i))
+						return _('Expecting: %s').format(_('valid port value'));
+					if (ports.includes(i))
+						return _('Port %s already exists!').format(i);
+					ports = ports.concat(i);
+				}
+			}
+
+			return true;
+		}
+
+		o = s.taboption('routing', form.Value, 'routing_port_extra', _('Additional ports'),
+			_('Enter extra ports or ranges on one line, separated by commas or spaces.'));
+		proxyModeDepends(o, { routing_port: 'common' });
+		o.retain = true;
+		o.rmempty = true;
+		o.placeholder = '6002, 7000-7010';
+		o.tooltip = _('Built-in common ports: %s').format(
+			common_routing_ports.replace(/,/g, ', '));
+		o.validate = function(section_id, value) {
+			return validateExtraPorts(value);
+		}
+		o.write = function(section_id, value) {
+			return uci.set('sbproxy', section_id, 'routing_port_extra', normalizeExtraPorts(value).join(','));
+		}
 
 		o = s.taboption('routing', form.Value, 'dns_server', _('DNS server'),
 			_('Support UDP, TCP, DoH, DoQ, DoT. TCP protocol will be used if not specified.'));
@@ -506,101 +576,7 @@ return view.extend({
 		o.retain = true;
 		o.rmempty = false;
 
-		o = s.taboption('dashboard', form.Flag, 'dashboard_enabled', _('Enable dashboard'));
-		proxyModeDepends(o);
-		o.default = '0';
-		o.rmempty = false;
-		o.retain = true;
-
-		o = s.taboption('dashboard', form.ListValue, 'dashboard_ui', _('Dashboard'),
-			_('All dashboards stay installed. Update resources once so Yacd-meta and MetaCubeXD are downloaded, then apply the change. Yacd-meta and MetaCubeXD open at /ui/; the sing-box dashboard opens at /dashboard/.'));
-		proxyModeDepends(o, { dashboard_enabled: '1' });
-		o.value('singbox', _('sing-box dashboard'));
-		o.value('yacd', _('Yacd-meta'));
-		o.value('metacubexd', _('MetaCubeXD'));
-		o.default = 'singbox';
-		o.rmempty = false;
-		o.retain = true;
-
-		o = s.taboption('dashboard', form.Value, 'dashboard_port', _('Listen port'),
-			_('A random available port is assigned on first installation.'));
-		proxyModeDepends(o, { dashboard_enabled: '1' });
-		o.default = '9095';
-		o.datatype = 'port';
-		o.rmempty = false;
-		o.retain = true;
-
-		o = s.taboption('dashboard', form.Value, 'dashboard_secret', _('API secret'));
-		o.password = true;
-		proxyModeDepends(o, { dashboard_enabled: '1' });
-		o.description = _('Use a unique random secret of at least 16 characters. Dashboard access is restricted to LAN and explicitly allowed Tailscale interfaces, even when WAN input is allowed.');
-		o.validate = function(sectionId, value) {
-			return this.section.formvalue(sectionId, 'dashboard_enabled') !== '1' || (value || '').length >= 16 ?
-				true : _('Set an API secret of at least 16 characters when the dashboard is enabled.');
-		};
-		o.rmempty = false;
-		o.retain = true;
-
-		o = s.taboption('dashboard', form.Flag, 'dashboard_allow_tailscale', _('Allow dashboard from Tailscale'),
-			_('Only enable this when remote dashboard access is required; set an API secret first.'));
-		o.default = o.disabled;
-		proxyModeDepends(o, { dashboard_enabled: '1' });
-		o.rmempty = false;
-		o.retain = true;
-
-		o = s.taboption('dashboard', form.Flag, 'dashboard_tls_tailscale', _('Use Tailscale HTTPS certificate'),
-			_('Serve the dashboard with a certificate issued for this device by Tailscale. Embedded Tailscale and HTTPS certificates in the Tailnet DNS settings must be enabled, and the dashboard must be opened with the device MagicDNS name.'));
-		o.default = o.disabled;
-		proxyModeDepends(o, { dashboard_enabled: '1', dashboard_allow_tailscale: '1' });
-		o.rmempty = false;
-		o.retain = true;
-		o.validate = function(section_id, value) {
-			if (value !== '1')
-				return true;
-			if (uci.get('sbproxy', 'tailscale', 'enabled') !== '1')
-				return _('Enable embedded Tailscale before using its HTTPS certificate.');
-			return this.section.formvalue(section_id, 'dashboard_secret') ? true :
-				_('Set an API secret before exposing the dashboard through Tailscale.');
-		};
-
-		o = s.taboption('dashboard', form.Value, 'dashboard_tls_name', _('Dashboard MagicDNS name'),
-			_('Fully qualified Tailscale DNS name used to request the HTTPS certificate and open the dashboard.'));
-		o.datatype = 'hostname';
-		proxyModeDepends(o, { dashboard_enabled: '1', dashboard_allow_tailscale: '1', dashboard_tls_tailscale: '1' });
-		o.rmempty = false;
-		o.retain = true;
-
-		o = s.taboption('dashboard', form.Button, '_open_dashboard', _('Dashboard'));
-		o.inputtitle = _('Open dashboard');
-		o.inputstyle = 'apply';
-		proxyModeDepends(o, { dashboard_enabled: '1' });
-		o.onclick = function() {
-			let host = uci.get('sbproxy', 'config', 'dashboard_tls_tailscale') === '1' ?
-					uci.get('sbproxy', 'config', 'dashboard_tls_name') : window.location.hostname,
-			    port = uci.get('sbproxy', 'config', 'dashboard_port') || '9095';
-			if (host.includes(':') && !host.startsWith('['))
-				host = '[' + host + ']';
-			const scheme = uci.get('sbproxy', 'config', 'dashboard_tls_tailscale') === '1' ? 'https://' : 'http://';
-			const ui = uci.get('sbproxy', 'config', 'dashboard_ui');
-			const secret = uci.get('sbproxy', 'config', 'dashboard_secret') || '';
-			const params = new URLSearchParams({
-				hostname: host,
-				port: String(port),
-				secret: secret
-			});
-			let target = scheme + host + ':' + port;
-			// Each dashboard saves this login on first use. sbproxy-dashboard-select
-			// adds the reader for the sing-box dashboard's fragment.
-			if (ui === 'yacd')
-				target += '/ui/?' + params.toString();
-			else if (ui === 'metacubexd')
-				target += '/ui/#/setup?' + params.toString();
-			else
-				target += '/dashboard/#sbproxy-secret=' + encodeURIComponent(secret);
-			window.open(target, '_blank', 'noopener,noreferrer');
-		};
-
-		o = s.taboption('diversion', form.SectionValue, '_domain_groups', form.GridSection, 'domain_route', _('Diversion groups'),
+		o = s.taboption('diversion', form.SectionValue, '_domain_groups', form.GridSection, 'domain_route', '',
 			_('Mainland whitelist only. Groups are evaluated in order before domain lists and geographic rules. Device and ingress bypass policies still take priority; custom routing is unchanged.'));
 		o.depends('routing_mode', 'bypass_mainland_china');
 		const groups = o.subsection;
@@ -608,6 +584,7 @@ return view.extend({
 		groups.anonymous = true;
 		groups.addremove = true;
 		groups.sortable = true;
+		groups.sectiontitle = id => uci.get(data[0], id, 'label') || id;
 		groups.tab('general', _('General Settings'));
 		groups.tab('domains', _('Domain matching'));
 		groups.tab('addresses', _('Address matching'));
@@ -616,9 +593,11 @@ return view.extend({
 		let go = groups.taboption('general', form.Flag, 'enabled', _('Enable'));
 		go.default = go.enabled;
 		go.rmempty = false;
+		go.editable = true;
 		go = groups.taboption('general', form.Value, 'label', _('Name'));
 		go.rmempty = false;
-		go = groups.taboption('general', form.ListValue, 'node', _('Target'));
+		go.modalonly = true;
+		go = groups.taboption('general', form.RichListValue, 'node', _('Target'));
 		go.value('_main', _('Main node / URLTest'));
 		go.value('_direct', _('Direct'));
 		for (const id in proxy_nodes) go.value(id, proxy_nodes[id]);
@@ -628,6 +607,9 @@ return view.extend({
 		});
 		go.default = '_main';
 		go.rmempty = false;
+		go.textvalue = function(id) {
+			return E('span', {}, [settings.choiceLabel(this, id)]);
+		};
 		go = groups.taboption('general', form.ListValue, 'missing_node_action', _('When the selected node is unavailable'));
 		go.value('error', _('Stop with a configuration error'));
 		go.value('reject', _('Reject only this group'));
@@ -735,63 +717,6 @@ return view.extend({
 		}
 
 		/* Custom routing settings start */
-		/* Routing settings start */
-		o = s.taboption('routing', form.SectionValue, '_routing', form.NamedSection, 'routing', 'sbproxy');
-		o.depends('routing_mode', 'custom');
-
-		ss = o.subsection;
-		so = ss.option(form.Value, 'udp_timeout', _('UDP NAT expiration time'),
-			_('In seconds.'));
-		so.datatype = 'uinteger';
-		so.placeholder = '300';
-
-		so = ss.option(form.Flag, 'bypass_cn_traffic', _('Bypass CN traffic'),
-			_('Bypass mainland China traffic using sing-box routing rules.'));
-		so.rmempty = false;
-
-		so = ss.option(form.ListValue, 'domain_strategy', _('Domain strategy'),
-			_('If set, the requested domain name will be resolved to IP before routing.'));
-		for (let i in sb.dns_strategy)
-			so.value(i, sb.dns_strategy[i]);
-
-		so = ss.option(form.ListValue, 'default_outbound', _('Default outbound'),
-			_('Default outbound for connections not matched by any routing rules.'));
-		so.load = function(section_id) {
-			delete this.keylist;
-			delete this.vallist;
-
-			this.value('nil', _('Disable (the service)'));
-			this.value('direct-out', _('Direct'));
-			this.value('reject', _('Reject'));
-			uci.sections(data[0], 'routing_node', (res) => {
-				if (res.enabled === '1')
-					this.value(res['.name'], res.label);
-			});
-
-			return this.super('load', section_id);
-		}
-		so.default = 'nil';
-		so.rmempty = false;
-
-		so = ss.option(form.ListValue, 'default_outbound_dns', _('Default outbound DNS'),
-			_('Default DNS server for resolving domain name in the server address.'));
-		so.load = function(section_id) {
-			delete this.keylist;
-			delete this.vallist;
-
-			this.value('default-dns', _('Default DNS (issued by WAN)'));
-			this.value('system-dns', _('System DNS'));
-			uci.sections(data[0], 'dns_server', (res) => {
-				if (res.enabled === '1')
-					this.value(res['.name'], res.label);
-			});
-
-			return this.super('load', section_id);
-		}
-		so.default = 'default-dns';
-		so.rmempty = false;
-		/* Routing settings end */
-
 		/* Routing nodes start */
 		s.tab('routing_node', _('Routing Nodes'));
 		o = s.taboption('routing_node', form.SectionValue, '_routing_node', form.GridSection, 'routing_node');
@@ -816,15 +741,17 @@ return view.extend({
 		so.rmempty = false;
 		so.editable = true;
 
-		so = ss.option(form.ListValue, 'node', _('Node'),
+		so = ss.option(form.RichListValue, 'node', _('Node'),
 			_('Outbound node'));
 		so.value('urltest', _('URLTest'));
 		for (let i in proxy_nodes)
 			so.value(i, proxy_nodes[i]);
+		uci.sections(data[0], 'routing_node', res => {
+			settings.keepChoice(so, res.node, _('Unavailable node: %s'));
+		});
 		so.validate = L.bind(sb.validateUniqueValue, this, data[0], 'routing_node', 'node');
-		so.editable = true;
 
-		so = ss.option(form.ListValue, 'outbound', _('Outbound'),
+		so = ss.option(form.RichListValue, 'outbound', _('Outbound'),
 			_('The tag of the upstream outbound.<br/>Other dial fields will be ignored when enabled.'));
 		so.load = function(section_id) {
 			delete this.keylist;
@@ -833,8 +760,9 @@ return view.extend({
 			this.value('', _('Direct'));
 			uci.sections(data[0], 'routing_node', (res) => {
 				if (res['.name'] !== section_id && res.enabled === '1')
-					this.value(res['.name'], res.label);
+					this.value(res['.name'], res.label || res['.name']);
 			});
+			settings.keepChoice(this, uci.get(data[0], section_id, 'outbound'), _('Unavailable outbound: %s'));
 
 			return this.super('load', section_id);
 		}
@@ -858,7 +786,11 @@ return view.extend({
 			return true;
 		}
 		so.depends({'node': 'urltest', '!reverse': true});
-		so.editable = true;
+		so.textvalue = function(id) {
+			const outbound = this.cfgvalue(id);
+			return E('span', {}, [uci.get(data[0], id, 'node') === 'urltest' ? '—' :
+				(outbound && uci.get(data[0], outbound, 'label')) || settings.choiceLabel(this, id)]);
+		};
 
 		so = ss.option(sb.CBIStaticList, 'urltest_nodes', _('URLTest nodes'),
 			_('Manually selected nodes to test.'));
@@ -1068,9 +1000,11 @@ return view.extend({
 		so.value('resolve', _('Resolve'));
 		so.default = 'route';
 		so.rmempty = false;
-		so.editable = true;
+		so.textvalue = function(id) {
+			return E('span', {}, [settings.choiceLabel(this, id)]);
+		};
 
-		so = ss.taboption('field_other', form.ListValue, 'outbound', _('Outbound'),
+		so = ss.taboption('field_other', form.RichListValue, 'outbound', _('Outbound'),
 			_('Tag of the target outbound.'));
 		so.load = function(section_id) {
 			delete this.keylist;
@@ -1079,14 +1013,24 @@ return view.extend({
 			this.value('direct-out', _('Direct'));
 			uci.sections(data[0], 'routing_node', (res) => {
 				if (res.enabled === '1')
-					this.value(res['.name'], res.label);
+					this.value(res['.name'], res.label || res['.name']);
 			});
+
+			if (this.map.parent)
+				settings.keepChoice(this, uci.get(data[0], section_id, 'outbound'), _('Unavailable outbound: %s'));
 
 			return this.super('load', section_id);
 		}
 		so.rmempty = false;
 		so.depends('action', 'route');
-		so.editable = true;
+		so.textvalue = function(id) {
+			const action = uci.get(data[0], id, 'action') || 'route';
+			const target = this.cfgvalue(id);
+			if (!['route'].includes(action))
+				return '—';
+			return E('span', {}, [(target && uci.get(data[0], target, 'label')) || settings.choiceLabel(this, id)]);
+		};
+
 
 		so = ss.taboption('field_other', form.Value, 'override_address', _('Override address'),
 			_('Override the connection destination address.'));
@@ -1283,13 +1227,14 @@ return view.extend({
 		o = s.taboption('dns', form.SectionValue, '_dns', form.NamedSection, 'dns', 'sbproxy');
 		o.depends('routing_mode', 'custom');
 
-		ss = o.subsection;
-		so = ss.option(form.ListValue, 'default_strategy', _('Default DNS strategy'),
+		const dnsSettings = o.subsection;
+		dnsSettings.tab('defaults', _('General Settings'));
+		so = dnsSettings.taboption('defaults', form.ListValue, 'default_strategy', _('Default DNS strategy'),
 			_('The DNS strategy for resolving the domain name in the address.'));
 		for (let i in sb.dns_strategy)
 			so.value(i, sb.dns_strategy[i]);
 
-		so = ss.option(form.ListValue, 'default_server', _('Default DNS server'));
+		so = dnsSettings.taboption('defaults', form.ListValue, 'default_server', _('Default DNS server'));
 		so.load = function(section_id) {
 			delete this.keylist;
 			delete this.vallist;
@@ -1306,19 +1251,19 @@ return view.extend({
 		so.default = 'default-dns';
 		so.rmempty = false;
 
-		so = ss.option(form.Value, 'client_subnet', _('EDNS Client subnet'),
+		so = dnsSettings.taboption('defaults', form.Value, 'client_subnet', _('EDNS Client subnet'),
 			_('Append a <code>edns0-subnet</code> OPT extra record with the specified IP prefix to every query by default.<br/>' +
 			'If value is an IP address instead of prefix, <code>/32</code> or <code>/128</code> will be appended automatically.'));
 		so.datatype = 'or(cidr, ipaddr)';
 
-		so = ss.option(form.Flag, 'cache_file_store_dns', _('Store DNS cache'),
+		so = dnsSettings.taboption('defaults', form.Flag, 'cache_file_store_dns', _('Store DNS cache'),
 			_('Persist the complete DNS cache in the cache file.'));
 		/* DNS settings end */
 
 		/* DNS servers start */
-		s.tab('dns_server', _('DNS Servers'));
-		o = s.taboption('dns_server', form.SectionValue, '_dns_server', form.GridSection, 'dns_server');
-		o.depends('routing_mode', 'custom');
+		dnsSettings.tab('dns_server', _('DNS Servers'));
+		o = dnsSettings.taboption('dns_server', form.SectionValue, '_dns_server', form.GridSection, 'dns_server');
+		o.depends('sbproxy.config.routing_mode', 'custom');
 
 		ss = o.subsection;
 		ss.addremove = true;
@@ -1455,9 +1400,9 @@ return view.extend({
 		/* DNS servers end */
 
 		/* DNS rules start */
-		s.tab('dns_rule', _('DNS Rules'));
-		o = s.taboption('dns_rule', form.SectionValue, '_dns_rule', form.GridSection, 'dns_rule');
-		o.depends('routing_mode', 'custom');
+		dnsSettings.tab('dns_rule', _('DNS Rules'));
+		o = dnsSettings.taboption('dns_rule', form.SectionValue, '_dns_rule', form.GridSection, 'dns_rule');
+		o.depends('sbproxy.config.routing_mode', 'custom');
 
 		ss = o.subsection;
 		ss.addremove = true;
@@ -1563,9 +1508,11 @@ return view.extend({
 		so.value('predefined', _('Predefined'));
 		so.default = 'route';
 		so.rmempty = false;
-		so.editable = true;
+		so.textvalue = function(id) {
+			return E('span', {}, [settings.choiceLabel(this, id)]);
+		};
 
-		so = ss.taboption('field_other', form.ListValue, 'server', _('Server'),
+		so = ss.taboption('field_other', form.RichListValue, 'server', _('Server'),
 			_('Tag of the target dns server.'));
 		so.load = function(section_id) {
 			delete this.keylist;
@@ -1575,15 +1522,25 @@ return view.extend({
 			this.value('system-dns', _('System DNS'));
 			uci.sections(data[0], 'dns_server', (res) => {
 				if (res.enabled === '1')
-					this.value(res['.name'], res.label);
+					this.value(res['.name'], res.label || res['.name']);
 			});
+
+			if (this.map.parent)
+				settings.keepChoice(this, uci.get(data[0], section_id, 'server'), _('Unavailable DNS server: %s'));
 
 			return this.super('load', section_id);
 		}
 		so.rmempty = false;
-		so.editable = true;
 		so.depends('action', 'route');
 		so.depends('action', 'evaluate');
+		so.textvalue = function(id) {
+			const action = uci.get(data[0], id, 'action') || 'route';
+			const target = this.cfgvalue(id);
+			if (!['route', 'evaluate'].includes(action))
+				return '—';
+			return E('span', {}, [(target && uci.get(data[0], target, 'label')) || settings.choiceLabel(this, id)]);
+		};
+
 
 		so = ss.taboption('field_other', form.ListValue, 'evaluate_server', _('Evaluation server'),
 			_('DNS server used to obtain the response before response matching.'));
@@ -2040,6 +1997,101 @@ return view.extend({
 		/* Direct domain list end */
 		/* ACL settings end */
 
+		s.tab('dashboard', _('Dashboard'));
+		o = s.taboption('dashboard', form.Flag, 'dashboard_enabled', _('Enable dashboard'));
+		proxyModeDepends(o);
+		o.default = '0';
+		o.rmempty = false;
+		o.retain = true;
+
+		o = s.taboption('dashboard', form.ListValue, 'dashboard_ui', _('Dashboard'),
+			_('All dashboards stay installed. Update resources once so Yacd-meta and MetaCubeXD are downloaded, then apply the change. Yacd-meta and MetaCubeXD open at /ui/; the sing-box dashboard opens at /dashboard/.'));
+		proxyModeDepends(o, { dashboard_enabled: '1' });
+		o.value('singbox', _('sing-box dashboard'));
+		o.value('yacd', _('Yacd-meta'));
+		o.value('metacubexd', _('MetaCubeXD'));
+		o.default = 'singbox';
+		o.rmempty = false;
+		o.retain = true;
+
+		o = s.taboption('dashboard', form.Value, 'dashboard_port', _('Listen port'),
+			_('A random available port is assigned on first installation.'));
+		proxyModeDepends(o, { dashboard_enabled: '1' });
+		o.default = '9095';
+		o.datatype = 'port';
+		o.rmempty = false;
+		o.retain = true;
+
+		o = s.taboption('dashboard', form.Value, 'dashboard_secret', _('API secret'));
+		o.password = true;
+		proxyModeDepends(o, { dashboard_enabled: '1' });
+		o.description = _('Use a unique random secret of at least 16 characters. Dashboard access is restricted to LAN and explicitly allowed Tailscale interfaces, even when WAN input is allowed.');
+		o.validate = function(sectionId, value) {
+			return this.section.formvalue(sectionId, 'dashboard_enabled') !== '1' || (value || '').length >= 16 ?
+				true : _('Set an API secret of at least 16 characters when the dashboard is enabled.');
+		};
+		o.rmempty = false;
+		o.retain = true;
+
+		o = s.taboption('dashboard', form.Flag, 'dashboard_allow_tailscale', _('Allow dashboard from Tailscale'),
+			_('Only enable this when remote dashboard access is required; set an API secret first.'));
+		o.default = o.disabled;
+		proxyModeDepends(o, { dashboard_enabled: '1' });
+		o.rmempty = false;
+		o.retain = true;
+
+		o = s.taboption('dashboard', form.Flag, 'dashboard_tls_tailscale', _('Use Tailscale HTTPS certificate'),
+			_('Serve the dashboard with a certificate issued for this device by Tailscale. Embedded Tailscale and HTTPS certificates in the Tailnet DNS settings must be enabled, and the dashboard must be opened with the device MagicDNS name.'));
+		o.default = o.disabled;
+		proxyModeDepends(o, { dashboard_enabled: '1', dashboard_allow_tailscale: '1' });
+		o.rmempty = false;
+		o.retain = true;
+		o.validate = function(section_id, value) {
+			if (value !== '1')
+				return true;
+			if (uci.get('sbproxy', 'tailscale', 'enabled') !== '1')
+				return _('Enable embedded Tailscale before using its HTTPS certificate.');
+			return this.section.formvalue(section_id, 'dashboard_secret') ? true :
+				_('Set an API secret before exposing the dashboard through Tailscale.');
+		};
+
+		o = s.taboption('dashboard', form.Value, 'dashboard_tls_name', _('Dashboard MagicDNS name'),
+			_('Fully qualified Tailscale DNS name used to request the HTTPS certificate and open the dashboard.'));
+		o.datatype = 'hostname';
+		proxyModeDepends(o, { dashboard_enabled: '1', dashboard_allow_tailscale: '1', dashboard_tls_tailscale: '1' });
+		o.rmempty = false;
+		o.retain = true;
+
+		o = s.taboption('dashboard', form.Button, '_open_dashboard', _('Dashboard'));
+		o.inputtitle = _('Open dashboard');
+		o.inputstyle = 'apply';
+		proxyModeDepends(o, { dashboard_enabled: '1' });
+		o.onclick = function() {
+			let host = uci.get('sbproxy', 'config', 'dashboard_tls_tailscale') === '1' ?
+					uci.get('sbproxy', 'config', 'dashboard_tls_name') : window.location.hostname,
+			    port = uci.get('sbproxy', 'config', 'dashboard_port') || '9095';
+			if (host.includes(':') && !host.startsWith('['))
+				host = '[' + host + ']';
+			const scheme = uci.get('sbproxy', 'config', 'dashboard_tls_tailscale') === '1' ? 'https://' : 'http://';
+			const ui = uci.get('sbproxy', 'config', 'dashboard_ui');
+			const secret = uci.get('sbproxy', 'config', 'dashboard_secret') || '';
+			const params = new URLSearchParams({
+				hostname: host,
+				port: String(port),
+				secret: secret
+			});
+			let target = scheme + host + ':' + port;
+			// Each dashboard saves this login on first use. sbproxy-dashboard-select
+			// adds the reader for the sing-box dashboard's fragment.
+			if (ui === 'yacd')
+				target += '/ui/?' + params.toString();
+			else if (ui === 'metacubexd')
+				target += '/ui/#/setup?' + params.toString();
+			else
+				target += '/dashboard/#sbproxy-secret=' + encodeURIComponent(secret);
+			window.open(target, '_blank', 'noopener,noreferrer');
+		};
+
 		s.tab('advanced', _('Advanced Settings'));
 
 		o = s.taboption('advanced', form.Flag, 'memory_guard_enabled', _('Memory pressure guard'),
@@ -2101,6 +2153,16 @@ return view.extend({
 		o.datatype = 'uinteger';
 		o.rmempty = false;
 
-		return m.render();
+		settings.grid(groups, 'client', _('Add a diversion group'));
+		for (const [option, title] of [
+			['_routing_node', _('Add a routing node')], ['_routing_rule', _('Add a routing rule')],
+			['_ruleset', _('Add a rule set')]
+		])
+			settings.grid(s.getOption(option).subsection, 'client', title, option === '_routing_rule' ? arrangeRule : null);
+
+		settings.grid(dnsSettings.getOption('_dns_server').subsection, 'client', _('Add a DNS server'));
+		settings.grid(dnsSettings.getOption('_dns_rule').subsection, 'client', _('Add a DNS rule'), arrangeRule);
+
+		return settings.render(m, 'client', arrangeRouting);
 	}
 });

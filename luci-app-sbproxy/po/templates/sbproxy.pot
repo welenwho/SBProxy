@@ -5290,3 +5290,54 @@ msgstr ""
 #: htdocs/luci-static/resources/view/sbproxy/status.js:329
 msgid "Website results"
 msgstr ""
+
+msgid "Add a diversion group"
+msgstr ""
+
+msgid "Advanced routing settings"
+msgstr ""
+
+msgid "Advanced TLS settings"
+msgstr ""
+
+msgid "Delete “%s”?"
+msgstr ""
+
+msgid "Enable server"
+msgstr ""
+
+msgid "Listening endpoint"
+msgstr ""
+
+msgid "No node selected"
+msgstr ""
+
+msgid "No proxy nodes configured."
+msgstr ""
+
+msgid "Other matching fields"
+msgstr ""
+
+msgid "Reorder with Alt + Up or Down"
+msgstr ""
+
+msgid "Status unavailable"
+msgstr ""
+
+msgid "TUN and IPv6"
+msgstr ""
+
+msgid "UCI identifier"
+msgstr ""
+
+msgid "Unavailable DNS server: %s"
+msgstr ""
+
+msgid "Unavailable outbound: %s"
+msgstr ""
+
+msgid "Unavailable protocol: %s"
+msgstr ""
+
+msgid "URLTest settings"
+msgstr ""

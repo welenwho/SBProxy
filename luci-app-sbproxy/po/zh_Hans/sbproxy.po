@@ -5428,3 +5428,54 @@ msgstr "无结果"
 #: htdocs/luci-static/resources/view/sbproxy/status.js:329
 msgid "Website results"
 msgstr "网站探测结果"
+
+msgid "Add a diversion group"
+msgstr "添加分流组"
+
+msgid "Advanced routing settings"
+msgstr "高级路由设置"
+
+msgid "Advanced TLS settings"
+msgstr "高级 TLS 设置"
+
+msgid "Delete “%s”?"
+msgstr "删除「%s」？"
+
+msgid "Enable server"
+msgstr "启用服务端"
+
+msgid "Listening endpoint"
+msgstr "监听端点"
+
+msgid "No node selected"
+msgstr "未选择节点"
+
+msgid "No proxy nodes configured."
+msgstr "尚未配置代理节点。"
+
+msgid "Other matching fields"
+msgstr "其他匹配条件"
+
+msgid "Reorder with Alt + Up or Down"
+msgstr "按 Alt + 上或下方向键调整顺序"
+
+msgid "Status unavailable"
+msgstr "无法获取状态"
+
+msgid "TUN and IPv6"
+msgstr "TUN 与 IPv6"
+
+msgid "UCI identifier"
+msgstr "UCI 标识符"
+
+msgid "Unavailable DNS server: %s"
+msgstr "不可用的 DNS 服务器：%s"
+
+msgid "Unavailable outbound: %s"
+msgstr "不可用的出站：%s"
+
+msgid "Unavailable protocol: %s"
+msgstr "不可用的协议：%s"
+
+msgid "URLTest settings"
+msgstr "URLTest 设置"
