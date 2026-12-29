@@ -5,7 +5,9 @@
  */
 
 'use strict';
+'require dom';
 'require form';
+'require session';
 'require fs';
 'require rpc';
 'require uci';
@@ -13,6 +15,7 @@
 'require view';
 
 'require sbproxy as sb';
+'require sbproxy-ui as sbpUI';
 'require tools.widgets as widgets';
 
 const callNodeLatencyTest = rpc.declare({
@@ -29,10 +32,11 @@ const callProbeSettings = rpc.declare({
 	expect: { '': {} }
 });
 
-async function runNodeLatencyBatches(sectionIds, batchSize, probe, update) {
+async function runNodeLatencyBatches(sectionIds, batchSize, probe, update, resize = () => {}, start = () => {}) {
 	let offset = 0;
 	while (offset < sectionIds.length) {
 		const batch = sectionIds.slice(offset, offset + batchSize);
+		start(batch);
 		let response;
 		try {
 			response = await probe(batch);
@@ -45,6 +49,7 @@ async function runNodeLatencyBatches(sectionIds, batchSize, probe, update) {
 		    Number.isInteger(response.node_batch_size) && response.node_batch_size > 0 &&
 		    response.node_batch_size < batch.length) {
 			batchSize = response.node_batch_size;
+			resize(batchSize, batch);
 			continue;
 		}
 		if (response?.error) {
@@ -494,13 +499,19 @@ function parseShareLink(uri, features) {
 
 const NODE_LATENCY_ROW_STATES = Object.freeze({
 	UNTESTED: 'untested',
+	QUEUED: 'queued',
 	TESTING: 'testing',
 	SUCCESS: 'success',
 	TIMEOUT: 'timeout',
 	ERROR: 'error'
 });
 
-const NODE_LATENCY_ROW_STATE_VALUES = Object.freeze(Object.values(NODE_LATENCY_ROW_STATES));
+const NODE_LATENCY_RESULT_STATES = [
+	NODE_LATENCY_ROW_STATES.UNTESTED,
+	NODE_LATENCY_ROW_STATES.SUCCESS,
+	NODE_LATENCY_ROW_STATES.TIMEOUT,
+	NODE_LATENCY_ROW_STATES.ERROR
+];
 
 function resolveNodeLatencyResult(result) {
 	let state = result?.state;
@@ -546,6 +557,8 @@ function getNodeLatencyStatusText(row_state) {
 		return _('Not tested');
 
 	switch (row_state.state) {
+	case NODE_LATENCY_ROW_STATES.QUEUED:
+		return _('Waiting to test');
 	case NODE_LATENCY_ROW_STATES.TESTING:
 		return _('Testing');
 	case NODE_LATENCY_ROW_STATES.SUCCESS:
@@ -560,328 +573,15 @@ function getNodeLatencyStatusText(row_state) {
 	}
 }
 
-function getNodeLatencyStatusStyle(row_state) {
-	if (!row_state)
-		return 'color:gray';
-
-	switch (row_state.state) {
-	case NODE_LATENCY_ROW_STATES.TESTING:
-		return 'color:#0a84ff';
-	case NODE_LATENCY_ROW_STATES.SUCCESS:
-		return 'color:green';
-	case NODE_LATENCY_ROW_STATES.TIMEOUT:
-		return 'color:#ff8c00';
-	case NODE_LATENCY_ROW_STATES.ERROR:
-		return 'color:red';
-	case NODE_LATENCY_ROW_STATES.UNTESTED:
-	default:
-		return 'color:gray';
-	}
-}
-
-function renderNodeLatencyStatus(row_state) {
-	return '<strong style="%s">%s</strong>'.format(getNodeLatencyStatusStyle(row_state), getNodeLatencyStatusText(row_state));
-}
-
-function renderNodeLatencyStatusNode(row_state, attrs) {
-	return E('strong', Object.assign({
-		'style': getNodeLatencyStatusStyle(row_state)
-	}, attrs || {}), [ getNodeLatencyStatusText(row_state) ]);
-}
-
-function getNodeLatencyActionTitle(row_state) {
-	return (row_state?.state === NODE_LATENCY_ROW_STATES.TESTING) ? _('Testing') : _('Test');
-}
-
-function parseNodeLatencySectionId(widget_id) {
-	let matched = String(widget_id || '').match(/^cbi-sbproxy-(.*)-_test_latency$/);
-	return matched ? matched[1] : null;
-}
-
-function parseActiveSubscriptionTabId(value) {
-	let matched = String(value || '').match(/(?:^|[^\w])(sub_[0-9a-f]+)(?:$|[^\w])/i);
-	return matched ? matched[1] : null;
-}
-
-function parseActiveNodeListTabId(value) {
-	let matched = String(value || '').match(/(?:^|[^\w])(node|subscription|sub_[0-9a-f]+)(?:$|[^\w])/i);
-	return matched ? matched[1].toLowerCase() : null;
-}
-
-function getActiveNodeListTabId(root_el) {
-	let active_tab = null;
-	let active_tab_nodes = root_el.querySelectorAll('.cbi-tabmenu li.cbi-tab-active, .cbi-tabmenu li.active, .cbi-tabmenu [aria-selected="true"]');
-
-	for (let node of active_tab_nodes) {
-		let tab_id = parseActiveNodeListTabId(node?.getAttribute('data-tab'))
-			|| parseActiveNodeListTabId(node?.dataset?.tab)
-			|| parseActiveNodeListTabId(node?.getAttribute('id'));
-		if (!tab_id && node?.querySelector)
-			tab_id = parseActiveNodeListTabId(node.querySelector('a')?.getAttribute('href'))
-				|| parseActiveNodeListTabId(node.querySelector('a')?.getAttribute('data-tab'));
-
-		if (tab_id) {
-			active_tab = tab_id;
-			break;
-		}
-	}
-
-	if (!active_tab) {
-		let fallback_tab_nodes = root_el.querySelectorAll('.cbi-tabmenu li.cbi-tab[data-tab], .cbi-tabmenu li[data-tab]:not(.cbi-tab-disabled)');
-
-		for (let node of fallback_tab_nodes) {
-			let tab_id = parseActiveNodeListTabId(node?.getAttribute('data-tab')) || parseActiveNodeListTabId(node?.dataset?.tab);
-			if (tab_id) {
-				active_tab = tab_id;
-				break;
-			}
-		}
-	}
-
-	return active_tab;
-}
-
-function shouldShowBulkLatencyButton(root_el) {
-	let active_tab = getActiveNodeListTabId(root_el);
-
-	if (!active_tab)
-		return false;
-
-	return !!parseActiveSubscriptionTabId(active_tab);
-}
-
-function getActiveSubscriptionTabId(root_el) {
-	let active_tab = getActiveNodeListTabId(root_el);
-	return parseActiveSubscriptionTabId(active_tab);
-}
-
-function getActiveSubscriptionTabContainer(root_el, active_tab) {
-	if (!active_tab)
-		return null;
-
-	let candidates = [];
-	for (let selector of [
-		'.cbi-tabcontainer[data-tab="%s"]'.format(active_tab),
-		'[data-tab="%s"]'.format(active_tab),
-		'[id="tab.%s"]'.format(active_tab),
-		'[id="tab-%s"]'.format(active_tab),
-		'[id="%s"]'.format(active_tab)
-	]) {
-		candidates = candidates.concat(Array.from(root_el.querySelectorAll(selector)));
-	}
-
-	return candidates.find((node) => !node.closest('.cbi-tabmenu') && node.querySelector('div[id$="-_test_latency"]')) || null;
-}
-
-function getActiveSubscriptionLatencySectionIds(root_el) {
-	let active_tab = getActiveSubscriptionTabId(root_el);
-	let active_container = getActiveSubscriptionTabContainer(root_el, active_tab);
-	if (!active_container)
-		return [];
-
-	let widgets = Array.from(active_container.querySelectorAll('div[id$="-_test_latency"]'));
-	return widgets.map((node) => parseNodeLatencySectionId(node.id)).filter((sid) => !!sid);
-}
-
-function createNodeLatencyRowStateModel() {
-	let rows = Object.create(null);
-
-	const buildRowState = (state, result) => {
-		let resolved_result = resolveNodeLatencyResult(result);
-
-		return {
-			state: state,
-			latency_ms: resolved_result.latency_ms,
-			measured_at: (result && result.measured_at) ? result.measured_at : null,
-			error: resolved_result.error
-		};
-	};
-
-	const normalizeState = (state) => {
-		if (NODE_LATENCY_ROW_STATE_VALUES.includes(state))
-			return state;
-
-		return NODE_LATENCY_ROW_STATES.ERROR;
-	};
-
-	const ensure = (section_id) => {
-		if (!section_id)
-			return buildRowState(NODE_LATENCY_ROW_STATES.UNTESTED, null);
-
-		if (!rows[section_id])
-			rows[section_id] = buildRowState(NODE_LATENCY_ROW_STATES.UNTESTED, null);
-
-		return rows[section_id];
-	};
-
-	return {
-		states: NODE_LATENCY_ROW_STATES,
-
-		get: (section_id) => ensure(section_id),
-
-		set: (section_id, state, result) => {
-			if (!section_id)
-				return null;
-
-			rows[section_id] = buildRowState(normalizeState(state), result);
-			return rows[section_id];
-		},
-
-		setFromProbeResult: (section_id, result) => {
-			if (!section_id)
-				return null;
-
-			let resolved_result = resolveNodeLatencyResult(result);
-			let state = resolved_result.state ? normalizeState(resolved_result.state) : NODE_LATENCY_ROW_STATES.ERROR;
-			rows[section_id] = buildRowState(state, result);
-			return rows[section_id];
-		},
-
-		clear: (section_id) => {
-			if (!section_id)
-				return;
-
-			delete rows[section_id];
-		},
-
-		reset: () => {
-			rows = Object.create(null);
-		},
-
-		snapshot: () => rows
-	};
-}
-
-function renderNodeSettings(section, data, features, main_node, routing_mode, node_latency_row_state) {
-	let s = section, o;
-	if (typeof globalThis !== 'undefined') {
-		globalThis.__hpNodeLatencySections = globalThis.__hpNodeLatencySections || {};
-		globalThis.__hpNodeLatencyTrigger = function(section_id) {
-			let target = globalThis.__hpNodeLatencySections?.[section_id];
-			return target ? target.handleNodeLatencyTest(section_id) : false;
-		};
-	}
-	s.rowcolors = true;
-	s.sortable = true;
-	s.nodescriptions = true;
-	s.max_cols = 7;
-	s.modaltitle = L.bind(sb.loadModalTitle, this, _('Node'), _('Add a node'), data[0]);
-	s.sectiontitle = L.bind(sb.loadDefaultLabel, this, data[0]);
-	s.node_latency_row_state = node_latency_row_state;
-	s.getNodeLatencyRowState = function(section_id) {
-		return node_latency_row_state.get(section_id);
-	}
-	s.setNodeLatencyRowState = function(section_id, state, result) {
-		return node_latency_row_state.set(section_id, state, result);
-	}
-	s.setNodeLatencyRowStateFromProbeResult = function(section_id, result) {
-		return node_latency_row_state.setFromProbeResult(section_id, result);
-	}
-	s.refreshNodeLatencyRow = function(section_id) {
-		let row_state = this.getNodeLatencyRowState(section_id);
-		let latency_id = 'cbi-%s-%s-_latency'.format(data[0], section_id);
-		let test_id = 'cbi-%s-%s-_test_latency'.format(data[0], section_id);
-
-		let status_widget = this.map.findElement('id', latency_id);
-		if (status_widget)
-			status_widget.innerHTML = renderNodeLatencyStatus(row_state);
-
-		let test_widget = this.map.findElement('id', test_id);
-		let test_button = test_widget ? test_widget.querySelector('button') : null;
-		if (test_button) {
-			test_button.textContent = getNodeLatencyActionTitle(row_state);
-			test_button.disabled = (row_state.state === NODE_LATENCY_ROW_STATES.TESTING) ? true : null;
-		}
-	}
-
-	s.handleNodeLatencyTests = async function(section_ids) {
-		section_ids = Array.from(new Set(section_ids || [])).filter((sid) => !!sid);
-		if (!section_ids.length || node_latency_row_state.testing)
-			return;
-		node_latency_row_state.testing = true;
-		try {
-			for (const sid of section_ids) {
-				this.setNodeLatencyRowState(sid, NODE_LATENCY_ROW_STATES.TESTING, null);
-				this.refreshNodeLatencyRow(sid);
-			}
-			const settings = await L.resolveDefault(callProbeSettings(), {});
-			await runNodeLatencyBatches(section_ids, settings?.node_batch_size === 4 ? 4 : 16,
-				(batch) => callNodeLatencyTest(batch, true), (sid, result, code) => {
-					if (result)
-						this.setNodeLatencyRowStateFromProbeResult(sid, result);
-					else
-						this.setNodeLatencyRowState(sid, NODE_LATENCY_ROW_STATES.ERROR, { error: { code } });
-					this.refreshNodeLatencyRow(sid);
-				});
-		} finally {
-			node_latency_row_state.testing = false;
-		}
-	}
-	s.handleNodeLatencyTest = function(section_id) {
-		return this.handleNodeLatencyTests([section_id]);
-	}
-
-	if (routing_mode !== 'custom') {
-		o = s.option(form.Button, '_apply', _('Apply'));
-		o.editable = true;
-		o.modalonly = false;
-		o.inputstyle = 'apply';
-		o.inputtitle = function(section_id) {
-			if (main_node == section_id) {
-				this.readonly = true;
-				return _('Applied');
-			} else {
-				this.readonly = false;
-				return _('Apply');
-			}
-		}
-		o.onclick = function(ev, section_id) {
-			uci.set(data[0], 'config', 'main_node', section_id);
-
-			return this.map.save(null, true).then(() => {
-				ui.changes.apply(true);
-			});
-		}
-	}
-
-	o = s.option(form.DummyValue, '_latency', _('Latency'));
-	o.rawhtml = true;
-	o.modalonly = false;
-	o.textvalue = function(section_id) {
-		return E('span', { 'id': 'cbi-%s-%s-_latency'.format(data[0], section_id) }, [
-			renderNodeLatencyStatusNode(this.section.getNodeLatencyRowState(section_id))
-		]);
-	}
-
-	o = s.option(form.Button, '_test_latency', _('Test'));
-	o.editable = true;
-	o.modalonly = false;
-	o.inputstyle = 'action';
-	o.inputtitle = function(section_id) {
-		return getNodeLatencyActionTitle(this.section.getNodeLatencyRowState(section_id));
-	}
-	o.renderWidget = function(section_id, _option_index, cfgvalue) {
-		let hiddenEl = new ui.Hiddenfield((cfgvalue != null) ? cfgvalue : '', {
-			id: this.cbid(section_id)
-		});
-		let outputEl = E('output', { 'for': this.cbid(section_id) });
-		let row_state = s.getNodeLatencyRowState(section_id);
-
-		if (typeof globalThis !== 'undefined' && globalThis.__hpNodeLatencySections)
-			globalThis.__hpNodeLatencySections[section_id] = s;
-
-		outputEl.appendChild(E('button', {
-			'class': 'cbi-button cbi-button-action',
-			'onclick': 'return globalThis.__hpNodeLatencyTrigger(%s);'.format(JSON.stringify(section_id)),
-			'disabled': (row_state.state === NODE_LATENCY_ROW_STATES.TESTING) ? true : null
-		}, [ getNodeLatencyActionTitle(row_state) ]));
-
-		return E([ outputEl, hiddenEl.render() ]);
-	}
+function renderNodeSettings(s, config, features, routing_mode) {
+	let o;
 
 	o = s.option(form.Value, 'label', _('Label'));
-	o.load = L.bind(sb.loadDefaultLabel, this, data[0]);
-	o.validate = L.bind(sb.validateUniqueValue, this, data[0], 'node', 'label');
+	o.load = function(section_id) { return this.cfgvalue(section_id) || section_id; };
+	o.validate = function(section_id, value) {
+		const previous = uci.get(config, section_id, 'label');
+		return (value && value === previous) || sb.validateUniqueValue(config, 'node', 'label', section_id, value);
+	};
 	o.rmempty = false;
 	o.modalonly = true;
 
@@ -931,7 +631,7 @@ function renderNodeSettings(section, data, features, main_node, routing_mode, no
 		this.value('default-dns', _('Default DNS (issued by WAN)'));
 		this.value('system-dns', _('System DNS'));
 		if (routing_mode === 'custom')
-			uci.sections(data[0], 'dns_server', (res) => {
+			uci.sections(config, 'dns_server', (res) => {
 				if (res.enabled === '1')
 					this.value(res['.name'], res.label);
 			});
@@ -1752,410 +1452,1112 @@ function renderNodeSettings(section, data, features, main_node, routing_mode, no
 	return s;
 }
 
-return view.extend({
-	load() {
-		return Promise.all([
-			uci.load('sbproxy'),
-			sb.getBuiltinFeatures()
-		]);
-	},
+const callCurrentNode = rpc.declare({
+	object: 'luci.sbproxy',
+	method: 'current_node_get',
+	expect: { '': {} }
+});
 
-	render(data) {
-		let m, s, o, ss, so;
-		let main_node = uci.get(data[0], 'config', 'main_node');
-		let routing_mode = uci.get(data[0], 'config', 'routing_mode');
-		let features = data[1];
-		let node_latency_row_state = createNodeLatencyRowStateModel();
+const callWriteAccess = rpc.declare({
+	object: 'session',
+	method: 'access',
+	params: ['scope', 'object', 'function'],
+	expect: { access: false }
+});
 
-		this.node_latency_row_state = node_latency_row_state;
+const MANUAL_SOURCE = 'manual';
+const NODE_PAGE_SIZE = 50;
+const SOURCE_SESSION_KEY = 'sbproxy.node.source';
+const NODE_STYLE = 'view/sbproxy/node.css';
+const UPDATE_TICKET_KEY = 'sbproxy.node.updateTicket';
 
-		/* Cache subscription information, it will be called multiple times */
-		let subinfo = [], seen_subscriptions = {};
-		for (let suburl of (uci.get(data[0], 'subscription', 'subscription_url') || [])) {
-			const urlhash = sb.calcStringMD5(suburl.replace(/#.*$/, ''));
-			if (seen_subscriptions[urlhash])
-				continue;
-			seen_subscriptions[urlhash] = true;
-			let title = suburl;
+function getNodeSources(urls, nodes) {
+	const sources = new Map([[MANUAL_SOURCE, { id: MANUAL_SOURCE, title: _('Manual nodes'), nodes: [] }]]);
+	for (const address of urls) {
+		const group = sb.calcStringMD5(address.replace(/#.*$/, ''));
+		if (sources.has(group))
+			continue;
+		let title = _('Subscription');
+		try {
+			const url = new URL(address);
+			title = url.hostname || title;
+			if (url.hash.length > 1) {
+				const fragment = url.hash.slice(1);
+				try { title = decodeURIComponent(fragment); }
+				catch (e) { title = fragment; }
+			}
+		} catch (e) { /* Invalid legacy constants still have a stable group. */ }
+		sources.set(group, { id: group, title, nodes: [] });
+	}
+	const titleCounts = new Map();
+	for (const { title } of sources.values())
+		titleCounts.set(title, (titleCounts.get(title) || 0) + 1);
+	const titlePositions = new Map();
+	for (const source of sources.values()) {
+		const title = source.title;
+		if (titleCounts.get(title) > 1) {
+			const position = (titlePositions.get(title) || 0) + 1;
+			titlePositions.set(title, position);
+			source.title = title + ' · ' + position;
+		}
+	}
+	const byId = new Map();
+	for (const node of nodes) {
+		const source = sources.get(node.grouphash || MANUAL_SOURCE);
+		if (!source)
+			continue;
+		const id = node['.name'];
+		const label = node.label || id;
+		const item = { id, label, search: normalizeNodeName(label), source, node };
+		source.nodes.push(item);
+		byId.set(id, item);
+	}
+	for (const source of sources.values()) {
+		const names = new Map();
+		for (const item of source.nodes)
+			names.set(item.label, (names.get(item.label) || 0) + 1);
+		for (const item of source.nodes)
+			item.duplicate = names.get(item.label) > 1;
+	}
+	return { sources, byId };
+}
+
+function chooseNodeSource(sources, preferred, main) {
+	if (sources.has(preferred))
+		return preferred;
+	return main?.source.id ?? Array.from(sources.values()).find(source => source.nodes.length)?.id ?? MANUAL_SOURCE;
+}
+
+function normalizeNodeName(value) {
+	return value.normalize('NFKC').trim().toLocaleLowerCase();
+}
+
+function filterNodeList(source, query) {
+	const needle = normalizeNodeName(query);
+	return needle ? source.nodes.filter(item => item.search.includes(needle)) : source.nodes;
+}
+
+function createNodeProbeController(readSettings, probe, onChange) {
+	const rows = new Map();
+	let active = null;
+	return {
+		get: id => rows.get(id),
+		forget: id => rows.delete(id),
+		get active() { return active; },
+		async test(ids, scope) {
+			if (active || !ids.length)
+				return false;
+			ids = Array.from(new Set(ids));
+			const job = { scope, total: ids.length, done: 0, failures: 0, batchSize: null, error: null };
+			active = job;
+			for (const id of ids)
+				rows.set(id, { state: NODE_LATENCY_ROW_STATES.QUEUED });
+			onChange(job, null, false);
 			try {
-				const url = new URL(suburl);
-				if (url.hash) {
-					try {
-						title = decodeURIComponent(url.hash.slice(1));
-					} catch (e) {
-						title = url.hash.slice(1);
+				const settings = await readSettings().catch(() => null);
+				job.batchSize = settings?.node_batch_size === 16 ? 16 : 4;
+				onChange(job, null, false);
+				await runNodeLatencyBatches(ids, job.batchSize, probe, (id, result, code) => {
+					const row = result?.tested === false
+						? { state: NODE_LATENCY_ROW_STATES.UNTESTED }
+						: resolveNodeLatencyResult(result || { error: { code } });
+					if (!NODE_LATENCY_RESULT_STATES.includes(row.state)) {
+						row.state = NODE_LATENCY_ROW_STATES.ERROR;
+						row.error = { code: 'invalid_response' };
 					}
-				} else {
-					title = url.hostname;
-				}
-			} catch (e) { }
-			subinfo.push({ 'hash': urlhash, 'title': title });
-		}
-
-		m = new form.Map('sbproxy', _('Edit Nodes'));
-		const saveMap = m.save;
-		m.save = function(cb, silent) {
-			return saveMap.call(this, () => Promise.resolve(
-				typeof cb === 'function' ? cb() : null
-			).then(() => sb.reconcileUrltestNodes(data[0])), silent);
-		};
-
-		s = m.section(form.NamedSection, 'subscription', 'sbproxy');
-
-		/* Node settings start */
-		/* User nodes start */
-		s.tab('node', _('Nodes'));
-		o = s.taboption('node', form.SectionValue, '_node', form.GridSection, 'node');
-		ss = renderNodeSettings(o.subsection, data, features, main_node, routing_mode, node_latency_row_state);
-		ss.addremove = true;
-		ss.filter = function(section_id) {
-			return !uci.get(data[0], section_id, 'grouphash');
-		}
-		/* Import subscription links start */
-		/* Thanks to luci-app-shadowsocks-libev */
-		ss.handleLinkImport = function() {
-			let textarea = new ui.Textarea();
-			ui.showModal(_('Import share links'), [
-				E('p', _('Support Hysteria, Shadowsocks, Trojan, v2rayN (VMess), and XTLS (VLESS) online configuration delivery standard.')),
-				textarea.render(),
-				E('div', { class: 'right' }, [
-					E('button', {
-						class: 'btn',
-						click: ui.hideModal
-					}, [ _('Cancel') ]),
-					'',
-					E('button', {
-						class: 'btn cbi-button-action',
-						click: ui.createHandlerFn(this, () => {
-							let input_links = textarea.getValue().trim().split('\n');
-							if (input_links && input_links[0]) {
-								/* Remove duplicate lines */
-								input_links = input_links.reduce((pre, cur) =>
-									(!pre.includes(cur) && pre.push(cur), pre), []);
-
-								let allow_insecure = uci.get(data[0], 'subscription', 'allow_insecure');
-								let packet_encoding = uci.get(data[0], 'subscription', 'packet_encoding');
-								let imported_node = 0;
-								input_links.forEach((l) => {
-									let sid = null;
-									try {
-										let config = parseShareLink(l, features);
-										if (!config)
-											return;
-										if (config.tls === '1' && allow_insecure === '1')
-											config.tls_insecure = '1'
-										if (['vless', 'vmess'].includes(config.type))
-											config.packet_encoding = packet_encoding
-
-										sid = uci.add(data[0], 'node');
-										Object.keys(config).forEach((k) => {
-											uci.set(data[0], sid, k, config[k]);
-										});
-										imported_node++;
-									} catch (e) {
-										if (sid)
-											uci.remove(data[0], sid);
-									}
-								});
-
-								if (imported_node === 0)
-									ui.addNotification(null, E('p', _('No valid share link found.')));
-								else
-									ui.addNotification(null, E('p', _('Successfully imported %s nodes of total %s.').format(
-										imported_node, input_links.length)));
-
-								return uci.save()
-									.then(L.bind(this.map.load, this.map))
-									.then(L.bind(this.map.reset, this.map))
-									.then(L.ui.hideModal)
-									.catch((err) => {
-									ui.addNotification(null, E('p', _('Unknown error: %s.').format(err)), 'error');
-									});
-							} else {
-								return ui.hideModal();
-							}
-						})
-					}, [ _('Import') ])
-				])
-			])
-		}
-		ss.renderSectionAdd = function(/* ... */) {
-			let el = form.GridSection.prototype.renderSectionAdd.apply(this, arguments),
-				nameEl = el.querySelector('.cbi-section-create-name');
-
-			ui.addValidator(nameEl, 'uciname', true, (v) => {
-				let button = el.querySelector('.cbi-section-create > .cbi-button-add');
-				let uciconfig = this.uciconfig || this.map.config;
-
-				if (!v) {
-					button.disabled = true;
-					return true;
-				} else if (uci.get(uciconfig, v)) {
-					button.disabled = true;
-					return _('Expecting: %s').format(_('unique UCI identifier'));
-				} else {
-					button.disabled = null;
-					return true;
-				}
-			}, 'blur', 'keyup');
-
-			el.appendChild(E('button', {
-				'class': 'cbi-button cbi-button-add',
-				'title': _('Import share links'),
-				'click': ui.createHandlerFn(this, 'handleLinkImport')
-			}, [ _('Import share links') ]));
-
-			return el;
-		}
-		/* Import subscription links end */
-		/* User nodes end */
-
-		/* Subscription nodes start */
-		for (const info of subinfo) {
-			s.tab('sub_' + info.hash, _('Sub (%s)').format(info.title));
-			o = s.taboption('sub_' + info.hash, form.SectionValue, '_sub_' + info.hash, form.GridSection, 'node');
-			ss = renderNodeSettings(o.subsection, data, features, main_node, routing_mode, node_latency_row_state);
-			ss.filter = function(section_id) {
-				return (uci.get(data[0], section_id, 'grouphash') === info.hash);
+					rows.set(id, row);
+					job.done++;
+					if (row.state !== NODE_LATENCY_ROW_STATES.SUCCESS)
+						job.failures++;
+					if (!result && code !== 'invalid_response')
+						job.error = code;
+					onChange(job, id, false);
+				}, (size, batch) => {
+					for (const id of batch)
+						rows.set(id, { state: NODE_LATENCY_ROW_STATES.QUEUED });
+					job.batchSize = size;
+					onChange(job, null, false);
+				}, batch => {
+					for (const id of batch) {
+						rows.set(id, { state: NODE_LATENCY_ROW_STATES.TESTING });
+						onChange(job, id, false);
+					}
+				});
+			} finally {
+				active = null;
+				onChange(job, null, true);
 			}
-		}
-		/* Subscription nodes end */
-		/* Node settings end */
-
-		/* Subscriptions settings start */
-		s.tab('subscription', _('Subscriptions'));
-
-		o = s.taboption('subscription', form.Flag, 'auto_update', _('Auto update'),
-			_('Auto update subscriptions and resources.'));
-		o.rmempty = false;
-
-			o = s.taboption('subscription', form.Value, 'auto_update_time', _('Cron expression'),
-				_('Minutes (0-59), hours (0-23), days (1-31), months (1-12), weekdays (0-6).') +
-				'<br/>' +
-				'<a target="_blank" rel="noreferrer noopener" href="https://www.toolbox365.cn/tools/cron/">' +
-				_('Cron expression online generator') + '</a>');
-			o.default = '0 */6 * * *';
-			o.placeholder = '0 */6 * * *';
-			o.rmempty = false;
-			o.validate = validateCronExpression;
-
-		o = s.taboption('subscription', form.Flag, 'update_via_proxy', _('Update via proxy'),
-			_('Update resources and subscriptions via proxy.'));
-		o.rmempty = false;
-
-		o = s.taboption('subscription', form.DynamicList, 'subscription_url', _('Subscription URLs'),
-			_('Support Hysteria, Shadowsocks, Trojan, v2rayN (VMess), and XTLS (VLESS) online configuration delivery standard.'));
-		o.validate = function(section_id, value) {
-			if (section_id && value) {
-				try {
-					let url = new URL(value);
-					if (!url.hostname)
-						return _('Expecting: %s').format(_('valid URL'));
-				}
-				catch(e) {
-					return _('Expecting: %s').format(_('valid URL'));
-				}
-			}
-
 			return true;
 		}
+	};
+}
 
-		o = s.taboption('subscription', form.ListValue, 'filter_nodes', _('Filter nodes'),
-			_('Drop/keep specific nodes from subscriptions.'));
-		o.value('disabled', _('Disable'));
+function nodeButton(label, onClick, style, attrs) {
+	return E('button', Object.assign({
+		type: 'button', class: 'cbi-button' + (style ? ' cbi-button-' + style : ''),
+		click: async ev => {
+			try { await onClick(ev); }
+			catch (error) { ui.addNotification(null, E('p', {}, [ error.message ]), 'error'); }
+		}
+	}, attrs), [ label ]);
+}
+
+function createConfigDraft(config, type, id, input, readonly, setup) {
+	// Parse in isolation. LuCI may parse several fields before finding an invalid one.
+	const map = new form.JSONMap({ [type]: [{ ...input, '.name': id }] });
+	map.config = config;
+	map.parsechain = [config];
+	map.readonly = readonly;
+	const section = map.section(form.NamedSection, id, type);
+	setup(section);
+	return { map, section, id };
+}
+
+function formSignature(draft) {
+	const values = draft.section.children.map(option => option.formvalue(draft.id));
+	const input = Array.from(draft.map.root.querySelectorAll('.cbi-dynlist .add-item input[type="text"]'), element => element.value);
+	return JSON.stringify([values, input]);
+}
+
+function focusInvalid(root, fallback) {
+	const invalid = Array.from(root.querySelectorAll('.cbi-input-invalid'))
+		.find(element => !element.closest('.hidden'));
+	const target = invalid ? (invalid.matches('input, select, textarea, button') ? invalid :
+		invalid.querySelector('input:not([type="hidden"]), select, textarea, [tabindex]')) : null;
+	if (target) {
+		const disclosure = target.closest('details');
+		if (disclosure)
+			disclosure.open = true;
+		(window.requestAnimationFrame || setTimeout)(() => target.focus());
+	} else {
+		fallback?.focus();
+	}
+}
+
+async function readConfigDraft(draft) {
+	const pending = Array.from(draft.map.root.querySelectorAll('.cbi-dynlist .add-item input[type="text"]'))
+		.find(input => input.value.trim() && !input.closest('.hidden'));
+	if (pending) {
+		const disclosure = pending.closest('details');
+		if (disclosure)
+			disclosure.open = true;
+		pending.focus();
+		throw Object.assign(new Error(_('Add the pending list entry with + or clear the input before saving.')), { field: pending });
+	}
+	draft.map.checkDepends();
+	await draft.map.parse();
+	return draft.map.data.get(draft.map.config, draft.id);
+}
+
+function writeConfigDraft(config, id, before, after, options) {
+	for (const { option: key } of options) {
+		if (!key.startsWith('_') && JSON.stringify(before?.[key]) !== JSON.stringify(after[key]))
+			uci.set(config, id, key, after[key] ?? null);
+	}
+}
+
+function renderSubscriptionSettings(s) {
+	let o;
+
+	o = s.option(form.Flag, 'auto_update', _('Auto update'),
+		_('Auto update subscriptions and resources.'));
+	o.rmempty = false;
+
+	o = s.option(form.Value, 'auto_update_time', _('Cron expression'),
+		_('Minutes (0-59), hours (0-23), days (1-31), months (1-12), weekdays (0-6).') +
+		'<br/>' +
+		'<a target="_blank" rel="noreferrer noopener" href="https://www.toolbox365.cn/tools/cron/">' +
+		_('Cron expression online generator') + '</a>');
+	o.default = '0 */6 * * *';
+	o.placeholder = '0 */6 * * *';
+	o.rmempty = false;
+	o.validate = validateCronExpression;
+
+	o = s.option(form.Flag, 'update_via_proxy', _('Update via proxy'),
+		_('Update resources and subscriptions via proxy.'));
+	o.rmempty = false;
+
+	o = s.option(form.DynamicList, 'subscription_url', _('Subscription URLs'),
+		_('Support Hysteria, Shadowsocks, Trojan, v2rayN (VMess), and XTLS (VLESS) online configuration delivery standard.'));
+	o.validate = function(section_id, value) {
+		if (section_id && value) {
+			try {
+				if (!new URL(value).hostname)
+					return _('Expecting: %s').format(_('valid URL'));
+			} catch (e) {
+				return _('Expecting: %s').format(_('valid URL'));
+			}
+		}
+		return true;
+	};
+
+	o = s.option(form.ListValue, 'filter_nodes', _('Filter nodes'),
+		_('Drop/keep specific nodes from subscriptions.'));
+	o.value('disabled', _('Disable'));
 		o.value('blacklist', _('Blacklist mode'));
 		o.value('whitelist', _('Whitelist mode'));
 		o.default = 'disabled';
 		o.rmempty = false;
 
-		o = s.taboption('subscription', form.DynamicList, 'filter_keywords', _('Filter keywords'),
+		o = s.option(form.DynamicList, 'filter_keywords', _('Filter keywords'),
 			_('Drop/keep nodes that contain the specific keywords. <a target="_blank" href="https://www.toolbox365.cn/tools/regex/">Regex</a> is supported.'));
 		o.depends({'filter_nodes': 'disabled', '!reverse': true});
 		o.rmempty = false;
 
-		o = s.taboption('subscription', form.Value, 'user_agent', _('User-Agent'));
+		o = s.option(form.Value, 'user_agent', _('User-Agent'));
 		o.default = 'sbproxy';
 		o.placeholder = 'sbproxy';
 		o.rmempty = false;
 
-		o = s.taboption('subscription', form.Flag, 'allow_insecure', _('Allow insecure'),
+		o = s.option(form.Flag, 'allow_insecure', _('Allow insecure'),
 			_('Allow insecure connection by default when adding nodes from subscriptions.') +
 			'<br/>' +
 			_('This is <strong>DANGEROUS</strong>, your traffic is almost like <strong>PLAIN TEXT</strong>! Use at your own risk!'));
 		o.rmempty = false;
 		o.onchange = allowInsecureConfirm;
 
-		o = s.taboption('subscription', form.ListValue, 'packet_encoding', _('Default packet encoding'));
+		o = s.option(form.ListValue, 'packet_encoding', _('Default packet encoding'));
 		o.value('', _('None'));
 		o.value('packetaddr', _('packet addr (v2ray-core v5+)'));
 		o.value('xudp', _('XUDP (Xray-core)'));
+}
 
-		o = s.taboption('subscription', form.Button, '_save_subscriptions', _('Save subscriptions settings'),
-			_('NOTE: Save current settings before updating subscriptions.'));
-		o.inputstyle = 'apply';
-		o.inputtitle = _('Save current settings');
-		o.onclick = function() {
-			return this.map.save(null, true).then(() => {
-				ui.changes.apply(true);
-			});
-		}
+async function runSubscriptionUpdate(exec, wait, ticket, onTicket = () => {}) {
+	const command = '/etc/sbproxy/scripts/update_subscriptions.sh';
+	let job = ticket;
+	if (!job) {
+		const response = await exec(command, ['--start']);
+		if (response.code !== 0)
+			return { ...response, alreadyRunning: response.code === 2 };
+		job = (response.stdout || '').trim();
+	}
+	if (!/^[A-Za-z0-9]{12}$/.test(job))
+		throw new Error(_('Invalid response'));
+	onTicket(job);
+	for (let attempt = 0; attempt < 300; attempt++) {
+		const result = await exec(command, ['--status', job]);
+		if (result.code !== 0 || (result.stdout || '').trim() !== 'pending')
+			return result;
+		await wait(2000);
+	}
+	throw new Error(_('Subscription update status timed out. The job may still be running.'));
+}
 
-		o = s.taboption('subscription', form.Button, '_update_subscriptions', _('Update nodes from subscriptions'));
-		o.inputstyle = 'apply';
-		o.inputtitle = function(section_id) {
-			let sublist = uci.get(data[0], section_id, 'subscription_url') || [];
-			if (sublist.length > 0) {
-				return _('Update %s subscriptions').format(sublist.length);
-			} else {
-				this.readonly = true;
-				return _('No subscription available')
+function subscriptionUpdateFeedback(result) {
+	return {
+		error: result.alreadyRunning ? _('A subscription update is already running.') :
+			result.code !== 0 ? (result.stderr || _('exit code %d').format(result.code)) : null,
+		warning: (result.stdout || '').split(/\r?\n/).includes('partial-mihomo')
+			? _('Some Mihomo proxy entries could not be read. Existing nodes from affected subscriptions were kept. See the SBProxy log for details.') : null
+	};
+}
+
+class NodePage {
+	constructor(config, features, readonly, pending) {
+		this.config = config;
+		this.features = features;
+		this.readonly = readonly;
+		this.pending = pending;
+		this.settingsDirty = false;
+		this.sourceId = session.getLocalData(SOURCE_SESSION_KEY);
+		this.page = 0;
+		this.busy = false;
+		this.catalogStale = false;
+		this.updateTicket = null;
+		this.managing = false;
+		this.rows = new Map();
+		this.probes = createNodeProbeController(callProbeSettings, ids => callNodeLatencyTest(ids, true),
+			(job, id, complete) => this.updateProbe(job, id, complete));
+		this.status = E('p', { class: 'sbp-meta sbp-node-status sbp-notice', role: 'status' });
+		this.draftNotice = E('p', { class: 'sbp-meta sbp-notice', role: 'status' });
+		this.probeStatus = E('p', { id: 'sbp-node-probe-status', class: 'sbp-notice sbp-meta', role: 'status' });
+		this.heading = E('h2', { tabindex: '-1' }, [ _('Node Settings') ]);
+		this.manageButton = nodeButton(_('Subscription settings'), () => this.toggleSettings());
+		this.summary = E('div', { class: 'sbp-summary sbp-node-summary' });
+		this.source = E('select', {
+			class: 'sbp-node-source', 'aria-label': _('Node source'), change: () => this.selectSource(this.source.value)
+		});
+		this.search = E('input', {
+			type: 'search', placeholder: _('Search node names'), 'aria-label': _('Search node names'),
+			input: () => {
+				window.clearTimeout(this.searchTimer);
+				this.searchTimer = window.setTimeout(() => {
+					this.page = 0;
+					this.renderList();
+				}, 100);
 			}
+		});
+		this.order = E('select', { class: 'sbp-node-sort', 'aria-label': _('Sort nodes'), change: () => { this.page = 0; this.renderList(); } }, [
+			E('option', { value: 'config' }, [ _('Configured order') ]),
+			E('option', { value: 'name' }, [ _('Name (ascending)') ]),
+			E('option', { value: 'name-desc' }, [ _('Name (descending)') ]),
+			E('option', { value: 'type' }, [ _('Type') ]),
+			E('option', { value: 'address' }, [ _('Address') ]),
+			E('option', { value: 'port' }, [ _('Port') ]),
+			E('option', { value: 'delay' }, [ _('Latency') ])
+		]);
+		this.batch = nodeButton(_('Test current list'), () => {
+			const source = this.catalog.sources.get(this.sourceId);
+			const items = filterNodeList(source, this.search.value);
+			if (!this.busy && !this.updateTicket && !this.catalogStale)
+				return this.probes.test(items.map(item => item.id), source.title);
+		}, 'action important', { 'aria-describedby': 'sbp-node-probe-status sbp-node-results' });
+		this.results = E('p', { id: 'sbp-node-results', class: 'sbp-meta sbp-node-results', role: 'status' });
+		this.items = E('ul', { class: 'sbp-list sbp-node-rows', 'aria-label': _('Nodes') });
+		this.pagination = E('div', { class: 'sbp-actions sbp-node-pagination' });
+		this.addButton = nodeButton(_('Add a node'), ev => this.addNode(ev.currentTarget), 'add');
+		this.importButton = nodeButton(_('Import share links'), ev => this.importNodes(ev.currentTarget));
+		this.manualActions = E('div', { class: 'sbp-actions sbp-node-manual' }, [ this.addButton, this.importButton ]);
+		this.nodes = E('div', {}, [
+			this.summary, this.draftNotice,
+			E('div', { class: 'sbp-section sbp-node-list' }, [
+				E('div', { class: 'sbp-toolbar sbp-node-tools' }, [this.source, this.order, this.search, this.batch]),
+				this.probeStatus, this.results, this.items, this.pagination, this.manualActions
+			])
+		]);
+		this.settingsFields = E('div');
+		this.updateButton = nodeButton(_('Update nodes from subscriptions'), () => this.updateSubscriptions(), 'action important');
+		this.saveSettings = nodeButton(_('Save & Apply'), () => this.saveAndApply(), 'save');
+		this.removeSubscriptions = nodeButton(_('Remove all nodes from subscriptions'),
+			ev => this.confirmRemove(ev.currentTarget, this.importedNodes, true), 'remove');
+		this.settingsStatus = E('p', { class: 'sbp-meta sbp-node-status sbp-notice', role: 'status' });
+		this.settingsError = E('p', { class: 'sbp-notice', 'data-state': 'error', role: 'alert', tabindex: '-1' });
+		this.settingsActions = E('div', { class: 'sbp-toolbar sbp-node-sub-actions' }, [ this.updateButton, this.saveSettings ]);
+		this.danger = E('details', { class: 'sbp-node-advanced sbp-node-danger' }, [
+			E('summary', {}, [ _('Remove subscription nodes') ]),
+			E('p', { class: 'sbp-meta' }, [ _('Removes nodes from all subscriptions. Subscription URLs and manual nodes are kept.') ]),
+			this.removeSubscriptions
+		]);
+		this.settings = E('div', { class: 'sbp-section sbp-node-settings', hidden: true }, [
+			this.settingsStatus, this.settingsError, this.settingsFields, this.danger
+		]);
+		this.root = E('div', { class: 'sbp-page sbp-page--node' }, [
+			E('div', { class: 'sbp-toolbar sbp-node-heading' }, [this.heading, this.manageButton]),
+			this.status, this.nodes, this.settings
+		]);
+	}
+
+	async render() {
+		this.refreshCatalog();
+		await this.renderSettings();
+		this.lookupAutomaticNode();
+		const ticket = session.getLocalData(UPDATE_TICKET_KEY);
+		if (!this.readonly && /^[A-Za-z0-9]{12}$/.test(ticket || '')) {
+			this.setUpdateTicket(ticket);
+			this.updateSubscriptions(ticket);
 		}
-		o.onclick = function() {
-			const command = '/etc/sbproxy/scripts/update_subscriptions.sh';
-			return fs.exec(command, ['--start']).then(async (res) => {
-				if (res.code !== 0)
-					return res;
-				const job = (res.stdout || '').trim();
-				if (!/^[A-Za-z0-9]{12}$/.test(job))
-					throw new Error(_('Invalid response'));
-				for (let attempt = 0; attempt < 300; attempt++) {
-					const result = await fs.exec(command, ['--status', job]);
-					if (result.code !== 0 || (result.stdout || '').trim() !== 'pending')
-						return result;
-					await new Promise(resolve => setTimeout(resolve, 2000));
-				}
-				throw new Error(_('Timeout'));
-			}).then((res) => {
-				const partial = (res.stdout || '').split('\n').includes('partial-mihomo');
-				const warning = _('Some Mihomo proxy entries could not be read. Existing nodes from affected subscriptions were kept. See the SBProxy log for details.');
-				if (res.code !== 0) {
-					ui.addNotification(null, E('p', _('An error occurred during updating subscriptions: %s.').format(
-						res.stderr || _('exit code %d').format(res.code))));
-					if (partial)
-						ui.addNotification(null, E('p', warning), 'warning');
-					return this.map.reset();
-				}
+		return this.root;
+	}
 
-				if (partial) {
-					ui.showModal(_('Update nodes from subscriptions'), [
-						E('p', warning),
-						E('div', { class: 'right' }, [
-							E('button', { class: 'btn cbi-button-action', click: () => location.reload() }, _('Close'))
-						])
-					]);
-					return;
-				}
+	refreshCatalog() {
+		const config = this.config;
+		const nodes = uci.sections(config, 'node');
+		const urls = L.toArray(uci.get(config, 'subscription', 'subscription_url'));
+		this.mainId = uci.get(config, 'config', 'main_node') || 'nil';
+		this.mode = uci.get(config, 'config', 'routing_mode') || 'bypass_mainland_china';
+		this.smart = uci.get(config, 'config', 'main_urltest_smart') === '1';
+		this.catalog = getNodeSources(urls, nodes);
+		this.importedNodes = nodes.filter(node => node.grouphash).map(node => ({ id: node['.name'], label: node.label }));
+		this.sourceId = chooseNodeSource(this.catalog.sources, this.sourceId, this.catalog.byId.get(this.mainId));
+		this.urls = urls;
+		dom.content(this.source, Array.from(this.catalog.sources.values(), source =>
+			E('option', { value: source.id, title: source.title }, [ '%s (%d)'.format(source.title, source.nodes.length) ])));
+		this.source.value = this.sourceId;
+		this.renderSummary();
+		this.renderList();
+	}
 
-				return location.reload();
-			}).catch((err) => {
-				ui.addNotification(null, E('p', _('An error occurred during updating subscriptions: %s.').format(err)));
-				return this.map.reset();
-			});
-		}
-
-		o = s.taboption('subscription', form.Button, '_remove_subscriptions', _('Remove all nodes from subscriptions'));
-		o.inputstyle = 'reset';
-		o.inputtitle = function() {
-			let subnodes = [];
-			uci.sections(data[0], 'node', (res) => {
-				if (res.grouphash)
-					subnodes = subnodes.concat(res['.name'])
-			});
-
-			if (subnodes.length > 0) {
-				return _('Remove %s nodes').format(subnodes.length);
-			} else {
-				this.readonly = true;
-				return _('No subscription node');
-			}
-		}
-		o.onclick = function() {
-			let subnodes = [];
-			uci.sections(data[0], 'node', (res) => {
-				if (res.grouphash)
-					subnodes = subnodes.concat(res['.name'])
-			});
-
-			for (let i in subnodes)
-				uci.remove(data[0], subnodes[i]);
-
-			if (subnodes.includes(uci.get(data[0], 'config', 'main_node')))
-				uci.set(data[0], 'config', 'main_node', 'nil');
-
-			this.inputtitle = _('%s nodes removed').format(subnodes.length);
-			this.readonly = true;
-
-			return this.map.save(null, true);
-		}
-		/* Subscriptions settings end */
-
-		return m.render().then((el) => {
-			let bulk_testing = false;
-			let tabmenu_observer = null;
-			let bulk_button = E('button', {
-				'class': 'cbi-button cbi-button-action sbp-bulk-latency-test',
-				'click': ui.createHandlerFn(this, async () => {
-					if (bulk_testing || node_latency_row_state.testing || typeof globalThis === 'undefined')
-						return false;
-
-					let section_ids = getActiveSubscriptionLatencySectionIds(el);
-					if (!section_ids.length)
-						return false;
-					let target = globalThis.__hpNodeLatencySections?.[section_ids[0]];
-					if (!target)
-						return false;
-
-					bulk_testing = true;
-					bulk_button.textContent = _('Testing current list...');
-					bulk_button.disabled = true;
-
-					try {
-						await target.handleNodeLatencyTests(section_ids);
-					} finally {
-						bulk_testing = false;
-						bulk_button.textContent = _('Test current list');
-						bulk_button.disabled = false;
-					}
-					return true;
-				})
-			}, [ _('Test current list') ]);
-
-			let updateBulkButtonVisibility = () => {
-				bulk_button.style.display = shouldShowBulkLatencyButton(el) ? '' : 'none';
-			};
-
-			let attachBulkButton = () => {
-				let actions = (el.parentElement ? el.parentElement.querySelector('.cbi-page-actions') : null) || document.querySelector('.cbi-page-actions');
-				if (!actions)
-					return false;
-
-				if (!actions.querySelector('.sbp-bulk-latency-test'))
-					actions.insertBefore(bulk_button, actions.firstChild);
-
-				updateBulkButtonVisibility();
-
-				if (!tabmenu_observer) {
-					let tabmenu = el.querySelector('.cbi-tabmenu');
-					if (tabmenu) {
-						tabmenu_observer = new MutationObserver(() => updateBulkButtonVisibility());
-						tabmenu_observer.observe(tabmenu, {
-							subtree: true,
-							attributes: true,
-							attributeFilter: [ 'class', 'aria-selected' ]
-						});
-					}
-				}
-
-				return true;
-			};
-
-			if (!attachBulkButton()) {
-				window.setTimeout(attachBulkButton, 0);
-				window.setTimeout(attachBulkButton, 300);
-			}
-
-			return el;
+	lookupAutomaticNode() {
+		if (this.mainId !== 'urltest' || this.mode === 'disabled' || this.mode === 'custom')
+			return;
+		const request = L.resolveDefault(callCurrentNode(), null);
+		this.automaticRequest = request;
+		this.automatic = undefined;
+		this.renderSummary();
+		request.then(result => {
+			if (this.automaticRequest !== request || this.mainId !== 'urltest')
+				return;
+			this.automatic = result?.mode === 'urltest' && !result.error ? result.active?.id ?? null : null;
+			this.renderSummary();
 		});
 	}
+
+	getSummary() {
+		const item = this.catalog.byId.get(this.mainId);
+		const modeName = {
+			disabled: _('Proxy disabled'), custom: _('Custom routing'),
+			global: _('Global'), bypass_mainland_china: _('Bypass mainland China')
+		}[this.mode] || _('Unknown');
+		if (this.mode === 'custom')
+			return { modeName, heading: _('Routing rules choose the outbound node.') };
+		if (this.mainId === 'urltest') {
+			const active = this.catalog.byId.get(this.automatic);
+			const method = this.smart ? _('Smart node selection') : _('URLTest');
+			const message = this.mode === 'disabled' ? _('Automatic selection is saved.') : this.automatic === undefined
+				? _('Looking up the active node…') : (active ? _('Automatically selected node') : _('Active node unavailable'));
+			return { modeName, heading: active?.label || method, message: active ? method + ' · ' + message : message, item: active };
+		}
+		if (item)
+			return { modeName, heading: item.label, message: _('Configured main node'), item };
+		return { modeName, heading: this.mainId === 'nil' ? _('No main node selected') : _('Configured node is unavailable') };
+	}
+
+	renderSummary() {
+		const summary = this.getSummary();
+		const id = summary.item?.id;
+		this.summaryDelay = id ? this.latencyLabel(id) : null;
+		dom.content(this.summary, [
+			E('div', { class: 'sbp-node-summary-text' }, [
+				summary.message ? E('span', { class: 'sbp-meta' }, [ summary.message ]) : null,
+				E('strong', { class: 'sbp-node-summary-name' }, [ summary.heading ]),
+				E('div', { class: 'sbp-meta sbp-node-summary-meta' }, [
+					summary.item ? E('span', {}, [ summary.item.source.title ]) : null,
+					this.summaryDelay,
+					E('span', {}, [ summary.modeName ])
+				])
+			]),
+			id ? nodeButton(_('Locate node'), () => this.locateNode(id)) : null
+		]);
+		this.summaryId = id;
+	}
+
+	selectSource(id, save = true) {
+		this.sourceId = id;
+		this.source.value = id;
+		if (save)
+			session.setLocalData(SOURCE_SESSION_KEY, id);
+		this.page = 0;
+		this.renderList();
+	}
+
+	locateNode(id) {
+		const item = this.catalog.byId.get(id);
+		if (!item)
+			return;
+		this.search.value = '';
+		this.selectSource(item.source.id);
+		this.page = Math.floor(this.visibleItems.findIndex(row => row.id === id) / NODE_PAGE_SIZE);
+		this.renderList();
+		this.rows.get(id)?.details.focus();
+	}
+
+	sortItems(items) {
+		const order = this.order.value;
+		if (order === 'config')
+			return items;
+		const delay = item => this.probes.get(item.id)?.latency_ms ?? Infinity;
+		return items.slice().sort((a, b) => {
+			switch (order) {
+			case 'delay': return delay(a) - delay(b) || L.naturalCompare(a.label, b.label);
+			case 'type':
+			case 'address':
+			case 'port': return L.naturalCompare(a.node[order] || '', b.node[order] || '') || L.naturalCompare(a.label, b.label);
+			case 'name-desc': return L.naturalCompare(b.label, a.label);
+			default: return L.naturalCompare(a.label, b.label);
+			}
+		});
+	}
+
+	renderList() {
+		const source = this.catalog.sources.get(this.sourceId);
+		this.visibleItems = this.sortItems(filterNodeList(source, this.search.value));
+		const size = this.visibleItems.length;
+		const pages = Math.max(1, Math.ceil(size / NODE_PAGE_SIZE));
+		this.page = Math.min(this.page, pages - 1);
+		const offset = this.page * NODE_PAGE_SIZE;
+		const focused = document.activeElement;
+		const focusedId = focused?.closest('.sbp-node-row')?.dataset.sid;
+		const controls = this.rows.get(focusedId);
+		const focusKey = controls && Object.keys(controls).find(key => controls[key] === focused);
+		this.rows.clear();
+		dom.content(this.items, this.visibleItems.slice(offset, offset + NODE_PAGE_SIZE).map(item => this.renderRow(item)));
+		this.items.hidden = !size;
+		this.results.textContent = !size ? (source.nodes.length ? _('No matching nodes') : _('No nodes in this source')) :
+			(this.search.value.trim() ? _('%d matching nodes').format(size) : '');
+		this.manualActions.hidden = this.sourceId !== MANUAL_SOURCE || this.readonly;
+		const nav = (label, increment, disabled) => nodeButton(label, () => {
+			this.page += increment;
+			this.renderList();
+			this.pagination.querySelector('button:not(:disabled)')?.focus();
+		}, null, { disabled: disabled || null });
+		dom.content(this.pagination, pages > 1 ? [
+			nav(_('Previous page'), -1, this.page === 0),
+			E('span', { class: 'sbp-meta' }, [ _('%d–%d of %d').format(offset + 1, Math.min(offset + NODE_PAGE_SIZE, size), size) ]),
+			nav(_('Next page'), 1, this.page + 1 === pages)
+		] : []);
+		this.pagination.hidden = pages === 1;
+		this.syncControls();
+		if (focusKey)
+			this.rows.get(focusedId)?.[focusKey]?.focus({ preventScroll: true });
+	}
+
+	latencyLabel(id) {
+		const label = E('span', { class: 'sbp-node-latency sbp-status' });
+		this.paintLatency(label, id);
+		return label;
+	}
+
+	paintLatency(label, id) {
+		const state = this.probes.get(id);
+		const tooltip = getNodeLatencyStatusText(state);
+		label.dataset.state = state?.state || 'untested';
+		label.textContent = state?.state === 'error' ? _('Test failed') : tooltip;
+		label.title = tooltip;
+		label.setAttribute('aria-label', tooltip);
+	}
+
+	renderRow(item) {
+		const { id, label, node } = item;
+		const isMain = id === this.mainId && this.mode !== 'custom';
+		const details = nodeButton(E('span', { class: 'sbp-node-title' }, [ label ]),
+			ev => this.openDetails(item, ev.currentTarget), null,
+			{ class: 'sbp-node-name', title: label, 'aria-haspopup': 'dialog' });
+		details.appendChild(E('span', { class: 'sbp-meta' }, [
+			formatNodeProtocol(node.type) + (item.duplicate ? ' · ' + id : '')
+		]));
+		const test = nodeButton(_('Test'), () => {
+			if (!this.busy && !this.updateTicket && !this.catalogStale)
+				return this.probes.test([id], label);
+		}, null, { 'aria-label': _('Test %s').format(label), 'aria-describedby': 'sbp-node-probe-status' });
+		const switchNode = this.readonly || this.mode === 'custom' || isMain ? null :
+			nodeButton(this.mode === 'disabled' ? _('Select') : _('Switch node'), () => this.applyNode(item), 'action',
+				{ 'aria-label': _('Set %s as main node').format(label) });
+		const delay = this.latencyLabel(id);
+		this.rows.set(id, { details, test, delay, switchNode });
+		return E('li', { class: 'sbp-node-row', 'data-sid': id, 'data-selected': isMain ? '' : null }, [
+			E('div', { class: 'sbp-node-identity' }, [ details ]),
+			delay,
+			E('div', { class: 'sbp-actions sbp-node-row-actions' }, [test,
+				switchNode || (isMain ? E('span', { class: 'sbp-node-chosen' }, [ _('Selected') ]) : null)])
+		]);
+	}
+
+	updateProbe(job, id, complete) {
+		if (id) {
+			const row = this.rows.get(id);
+			if (row)
+				this.paintLatency(row.delay, id);
+			if (this.summaryId === id && this.summaryDelay)
+				this.paintLatency(this.summaryDelay, id);
+		} else {
+			for (const [sid, row] of this.rows)
+				this.paintLatency(row.delay, sid);
+			if (this.summaryDelay)
+				this.paintLatency(this.summaryDelay, this.summaryId);
+		}
+		if (!id || complete)
+			this.syncControls();
+		if (complete && this.order.value === 'delay')
+			this.renderList();
+		window.cancelAnimationFrame(this.probeFrame);
+		this.probeFrame = window.requestAnimationFrame(() => {
+			const message = complete ? (job.error ? getNodeLatencyErrorText(job.error) :
+				(job.total === 1 ? '' : job.failures ? _('%s: %d of %d tests returned a delay.').format(job.scope, job.total - job.failures, job.total) :
+					_('%s: %d tests completed.').format(job.scope, job.total))) : job.batchSize ?
+				_('Testing %s: %d of %d completed, up to %d per batch.').format(job.scope, job.done, job.total, job.batchSize) :
+				_('Preparing tests for %s…').format(job.scope);
+			this.probeStatus.textContent = message;
+		});
+	}
+
+	syncControls() {
+		const testing = !!this.probes.active;
+		const blocked = this.busy || !!this.updateTicket || testing || this.catalogStale;
+		if (this.footer)
+			this.footer.inert = blocked;
+		for (const button of this.detailActions || [])
+			button.disabled = blocked || this.editorLoading;
+		const query = this.search.value.trim();
+		this.batch.textContent = this.visibleItems.length && query ? _('Test %d matches').format(this.visibleItems.length) : _('Test current list');
+		this.batch.disabled = blocked || !this.visibleItems.length;
+		this.batch.title = this.batch.disabled ? (testing ? _('Testing') : this.busy || this.updateTicket || this.catalogStale ? _('Configuration operation in progress') : _('No nodes to test')) : '';
+		for (const row of this.rows.values()) {
+			row.test.setAttribute('aria-disabled', String(blocked));
+			if (row.switchNode)
+				row.switchNode.disabled = blocked || this.settingsDirty;
+		}
+		this.addButton.disabled = this.importButton.disabled = blocked;
+		if (this.settingsDraft)
+			for (const field of this.settingsInputBlocks)
+				field.inert = this.busy || !!this.updateTicket || this.catalogStale;
+		this.updateButton.disabled = this.readonly || this.busy || testing || this.settingsDirty || this.catalogStale ||
+			(!this.updateTicket && (this.pending !== false || !this.urls.length));
+		this.saveSettings.disabled = this.readonly || blocked || !this.settingsDirty;
+		this.removeSubscriptions.disabled = this.readonly || blocked || this.settingsDirty || !this.importedNodes.length;
+		this.draftNotice.textContent = this.settingsDirty ? _('Save or reset subscription settings before switching nodes.') : '';
+		this.manageButton.disabled = this.busy && !this.updateTicket;
+		if (!this.busy) {
+			const text = this.settingsDirty ? _('Unsaved changes. Save and apply settings before updating subscriptions.') :
+				this.updateTicket ? _('The subscription update is still being tracked. Check its status before starting another.') :
+				this.pending == null ? _('Could not verify pending changes. Reload before updating subscriptions.') :
+				this.pending ? _('Apply pending SBProxy changes before updating subscriptions.') :
+				testing ? _('Wait for node testing to finish before updating subscriptions.') :
+				!this.urls.length ? _('No subscription available') : this.updateMessage || '';
+			this.settingsStatus.textContent = text;
+		}
+		this.updateButton.textContent = this.updateTicket ? _('Check subscription update') : this.urls.length ? _('Update %s subscriptions').format(this.urls.length) : _('Update nodes from subscriptions');
+	}
+
+	async toggleSettings() {
+		this.managing = !this.managing;
+		this.settings.hidden = !this.managing;
+		this.nodes.hidden = this.managing;
+		this.heading.textContent = this.managing ? _('Subscription settings') : _('Node Settings');
+		this.manageButton.textContent = this.managing ? _('Back to nodes') : _('Subscription settings');
+		this.status.hidden = this.managing;
+		this.heading.focus();
+	}
+
+	async renderSettings() {
+		const config = this.config;
+		const draft = createConfigDraft(config, 'sbproxy', 'subscription', uci.get(config, 'subscription'),
+			this.readonly, renderSubscriptionSettings);
+		const formRoot = await draft.map.render();
+		const fields = draft.section.children.map(option =>
+			draft.map.findElement('data-field', option.cbid(draft.id))).filter(Boolean);
+		const url = draft.map.findElement('data-field', 'cbid.' + config + '.subscription.subscription_url');
+		const oldDisclosure = this.settingsFields.querySelector('details');
+		const advanced = E('details', { class: 'sbp-node-advanced', open: oldDisclosure?.open ? '' : null }, [
+			E('summary', {}, [ _('Advanced settings') ]), ...fields.filter(field => field !== url)
+		]);
+		url.after(this.settingsActions, advanced);
+		dom.content(this.settingsFields, [formRoot]);
+		this.settingsDraft = draft;
+		this.settingsInputBlocks = [url, advanced];
+		this.settingsOriginal = formSignature(draft);
+		this.settingsDirty = false;
+		const updateDirty = () => {
+			this.settingsDirty = formSignature(draft) !== this.settingsOriginal;
+			this.syncControls();
+		};
+		for (const event of ['input', 'change', 'cbi-dynlist-change', 'cbi-dropdown-change'])
+			formRoot.addEventListener(event, () => queueMicrotask(updateDirty));
+		this.syncControls();
+	}
+
+	async syncPending() {
+		const changes = await L.resolveDefault(uci.changes(), null);
+		this.pending = changes ? !!changes[this.config]?.length : null;
+		return this.pending;
+	}
+
+	async withMutation(action, updating = false) {
+		if (this.readonly || this.busy || this.probes.active || this.catalogStale || (this.updateTicket && !updating))
+			return false;
+		this.busy = true;
+		this.syncControls();
+		try {
+			await action();
+			return true;
+		} finally {
+			this.busy = false;
+			this.syncControls();
+		}
+	}
+
+	async persist(write) {
+		const config = this.config;
+		try {
+			write();
+			sb.reconcileUrltestNodes(config);
+			await uci.save();
+		} catch (error) {
+			// A failed UCI save may already have staged a subset of its changes.
+			// Reload the observed state without touching either form draft.
+			uci.unload(config);
+			if (await L.resolveDefault(uci.load(config), null))
+				this.refreshCatalog();
+			await this.syncPending();
+			throw error;
+		}
+		this.pending = true;
+		this.status.dataset.state = '';
+		this.status.textContent = _('Changes saved. Apply them to take effect.');
+		this.refreshCatalog();
+		await this.syncPending();
+	}
+
+	async saveDraft(draft, options) {
+		return this.withMutation(async () => {
+			const after = await readConfigDraft(draft);
+			const id = draft.id;
+			const config = this.config;
+			const before = uci.get(config, id);
+			if (options?.create && before)
+				throw new Error(_('Expecting: %s').format(_('unique UCI identifier')));
+			if (!before && !options?.create && id !== 'subscription')
+				throw new Error(_('Node no longer exists'));
+			await this.persist(() => {
+				if (!before)
+					uci.add(config, options?.create ? 'node' : 'sbproxy', id);
+				writeConfigDraft(config, id, before, after, draft.section.children);
+			});
+			if (options?.target === 'node') {
+				this.probes.forget(id);
+				this.renderSummary();
+				this.renderList();
+			} else {
+				await this.renderSettings();
+			}
+		});
+	}
+
+	async saveSettingsDraft() {
+		if (this.readonly || this.busy || this.updateTicket || this.probes.active || this.catalogStale)
+			return false;
+		if (!this.settingsDirty)
+			return true;
+		try {
+			this.settingsError.textContent = '';
+			return await this.saveDraft(this.settingsDraft);
+		} catch (error) {
+			if (!this.managing)
+				this.toggleSettings();
+			this.settingsError.textContent = error.message;
+			if (error.field)
+				error.field.focus();
+			else
+				focusInvalid(this.settingsDraft.map.root, this.settingsError);
+			return false;
+		}
+	}
+
+	async saveAndApply(checked = true) {
+		if (await this.saveSettingsDraft())
+			this.applyChanges(checked);
+	}
+
+	applyChanges(checked) {
+		this.busy = true;
+		this.syncControls();
+		const observer = new MutationObserver(async () => {
+			if (document.body.classList.contains('modal-overlay-active'))
+				return;
+			observer.disconnect();
+			await this.syncPending();
+			this.busy = false;
+			this.syncControls();
+		});
+		observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+		ui.changes.apply(checked);
+	}
+
+	async applyNode(item) {
+		if (this.settingsDirty || this.mode === 'custom')
+			return;
+		if (await this.withMutation(() => this.persist(() => uci.set(this.config, 'config', 'main_node', item.id))))
+			this.applyChanges(true);
+	}
+
+	reset() {
+		return this.withMutation(async () => {
+			window.clearTimeout(this.searchTimer);
+			this.settingsError.textContent = '';
+			this.search.value = '';
+			this.order.value = 'config';
+			this.page = 0;
+			await this.renderSettings();
+			this.renderList();
+		});
+	}
+
+	async updateSubscriptions(ticket) {
+		if (!ticket && (this.settingsDirty || (!this.updateTicket && !this.urls.length)))
+			return;
+		await this.withMutation(async () => {
+			this.settingsError.textContent = '';
+			this.updateMessage = '';
+			this.settingsStatus.dataset.state = '';
+			this.status.dataset.state = '';
+			const resume = ticket || this.updateTicket;
+			try {
+				if (!resume && await this.syncPending() !== false)
+					return;
+				this.settingsStatus.textContent = _('Updating subscriptions…');
+				const result = await runSubscriptionUpdate(fs.exec, ms => new Promise(resolve => window.setTimeout(resolve, ms)),
+					resume, id => this.setUpdateTicket(id));
+				this.setUpdateTicket(null);
+				const feedback = subscriptionUpdateFeedback(result);
+				if (feedback.error)
+					this.settingsError.textContent = _('An error occurred during updating subscriptions: %s.').format(feedback.error);
+				const message = feedback.warning || (feedback.error ? '' : _('Subscriptions updated.'));
+				this.updateMessage = message;
+				this.settingsStatus.dataset.state = feedback.warning ? 'warning' : '';
+				this.status.dataset.state = feedback.error ? 'error' : feedback.warning ? 'warning' : '';
+				this.status.textContent = this.settingsError.textContent || message;
+				if (!feedback.error || feedback.warning) {
+					// Refresh the catalog independently from the editor and invalidate old subscription delays.
+					uci.unload(this.config);
+					if (await L.resolveDefault(uci.load(this.config), null)) {
+						for (const { id } of this.importedNodes)
+							this.probes.forget(id);
+						this.refreshCatalog();
+						this.lookupAutomaticNode();
+					} else {
+						this.catalogStale = true;
+						const reload = _('Could not reload the node list. Reload the page to continue.');
+						this.settingsError.textContent = [this.settingsError.textContent, reload].filter(Boolean).join(' ');
+						this.status.textContent = [this.status.textContent, reload].filter(Boolean).join(' ');
+					}
+				}
+			} catch (error) {
+				this.settingsError.textContent = _('An error occurred during updating subscriptions: %s.').format(error.message);
+				this.status.dataset.state = 'error';
+				this.status.textContent = this.settingsError.textContent;
+			}
+		}, true);
+	}
+
+	setUpdateTicket(id) {
+		this.updateTicket = id;
+		session.setLocalData(UPDATE_TICKET_KEY, id);
+		this.syncControls();
+	}
+
+	showDialog(title, content, opener, action) {
+		const error = E('p', { class: 'sbp-notice', 'data-state': 'error', role: 'alert', tabindex: '-1' });
+		const close = nodeButton(action ? _('Cancel') : _('Close'), () => {
+			ui.hideModal();
+			opener?.()?.focus();
+		}, null, { class: 'btn cbi-button', 'data-modal-cancel': true });
+		const submit = action && nodeButton(action.label, async () => {
+			submit.disabled = close.disabled = true;
+			error.textContent = '';
+			try {
+				if (await action.run()) {
+					ui.hideModal();
+					opener?.()?.focus();
+				}
+			} catch (cause) {
+				error.textContent = cause.message;
+				if (cause.field)
+					cause.field.focus();
+				else
+					focusInvalid(content, error);
+			} finally {
+				submit.disabled = close.disabled = false;
+			}
+		}, action.style || 'action important');
+		const modal = ui.showModal(null, [
+			E('div', { class: 'sbp-page sbp-page--node sbp-node-dialog' }, [content, error,
+				E('div', { class: 'button-row sbp-actions' }, [ close, submit ])])
+		], 'sbp-node-modal');
+		const heading = modal.querySelector('h4');
+		heading.id = 'sbp-node-dialog-title';
+		heading.textContent = title;
+		modal.setAttribute('aria-labelledby', heading.id);
+		close.focus();
+		return modal;
+	}
+
+	rowFocus(id) {
+		return this.rows.get(id)?.details || this.source;
+	}
+
+	openDetails(item, opener) {
+		const { node, source, id } = item;
+		const entries = [
+			[_('Type'), formatNodeProtocol(node.type)],
+			[_('Node source'), source.title],
+			[_('Latency'), getNodeLatencyStatusText(this.probes.get(id))],
+			node.address ? [_('Address'), node.address] : null,
+			node.port ? [_('Port'), node.port] : null,
+			[_('UCI identifier'), id]
+		].filter(Boolean);
+		const actions = [];
+		const content = E('div', {}, [E('dl', { class: 'sbp-node-detail' },
+			entries.flatMap(([name, value]) => [E('dt', {}, [ name ]), E('dd', {}, [ value ])]))]);
+		this.detailActions = actions;
+		if (!this.readonly) {
+			actions.push(nodeButton(_('Edit'), () => this.openEditor(id, null, () => this.rowFocus(id)), 'edit'));
+			if (source.nodes.length > 1)
+				actions.push(nodeButton(_('Reorder node'), () => this.reorderNode(item)));
+			content.appendChild(E('div', { class: 'sbp-actions' }, actions));
+			if (source.id === MANUAL_SOURCE) {
+				const remove = nodeButton(_('Delete'), ev => this.confirmRemove(ev.currentTarget, [item]), 'remove');
+				actions.push(remove);
+				content.appendChild(E('details', { class: 'sbp-node-advanced sbp-node-danger' }, [
+					E('summary', {}, [ _('Remove node') ]), remove
+				]));
+			}
+		}
+		this.showDialog(item.label, content, () => opener.isConnected ? opener : this.rowFocus(id));
+		this.syncControls();
+	}
+
+	async openEditor(id, label, opener) {
+		if (this.readonly || this.busy || this.updateTicket || this.probes.active || this.editorLoading)
+			return;
+		const heading = document.querySelector('#modal_overlay .sbp-node-modal > h4');
+		this.editorLoading = true;
+		this.syncControls();
+		heading?.setAttribute('aria-busy', 'true');
+		try {
+			const adding = label !== null;
+			const values = adding ? { label } : uci.get(this.config, id);
+			if (!values)
+				throw new Error(_('Node no longer exists'));
+			const draft = createConfigDraft(this.config, 'node', id, values, false,
+				section => renderNodeSettings(section, this.config, this.features, this.mode));
+			const body = await draft.map.render();
+			if (this.busy || this.updateTicket || this.probes.active || !heading?.isConnected ||
+			    !document.body.classList.contains('modal-overlay-active'))
+				return;
+			this.showDialog(adding ? _('Add a node') : _('Edit node: %s').format(label || values.label || id), body, opener, {
+				label: _('Save'), run: () => this.saveDraft(draft, { target: 'node', create: adding })
+			});
+		} finally {
+			heading?.removeAttribute('aria-busy');
+			this.editorLoading = false;
+			this.syncControls();
+		}
+	}
+
+	addNode(opener) {
+		const id = E('input', { type: 'text', id: 'sbp-node-new-id', autocomplete: 'off', spellcheck: 'false' });
+		const unique = value => /^[a-zA-Z0-9_]+$/.test(value) && !uci.get(this.config, value);
+		ui.addValidator(id, 'uciname', false, value => unique(value) ||
+			_('Expecting: %s').format(_('unique UCI identifier')), 'blur', 'keyup');
+		const content = E('div', {}, [
+			E('label', { for: id.id }, [ _('UCI identifier') ]), id
+		]);
+		this.showDialog(_('Add a node'), content, () => opener, {
+			label: _('Continue'), run: async () => {
+				if (!unique(id.value))
+					throw new Error(_('Expecting: %s').format(_('unique UCI identifier')));
+				await this.openEditor(id.value, id.value, () => this.addButton);
+				return false;
+			}
+		});
+		id.focus();
+	}
+
+	importNodes(opener) {
+		const textarea = new ui.Textarea('', { rows: 7 });
+		const input = textarea.render();
+		const textbox = input.matches('textarea') ? input : input.querySelector('textarea');
+		textbox?.setAttribute('aria-label', _('Share links'));
+		const body = E('div', {}, [
+			E('p', {}, [ _('Paste one share link per line.') ]), input
+		]);
+		this.showDialog(_('Import share links'), body, () => opener, {
+			label: _('Import'), run: async () => {
+				const links = Array.from(new Set(textarea.getValue().split(/\r?\n/).map(line => line.trim()).filter(Boolean)));
+				const subscription = uci.get(this.config, 'subscription') || {};
+				const nodes = links.map(link => {
+					try { return parseShareLink(link, this.features); }
+					catch (e) { return null; }
+				}).filter(Boolean);
+				if (!nodes.length)
+					throw new Error(_('No valid share link found.'));
+				return this.withMutation(async () => {
+					await this.persist(() => {
+						for (const node of nodes) {
+							if (node.tls === '1' && subscription.allow_insecure === '1')
+								node.tls_insecure = '1';
+							if (['vless', 'vmess'].includes(node.type) && subscription.packet_encoding != null)
+								node.packet_encoding = subscription.packet_encoding;
+							const id = uci.add(this.config, 'node');
+							for (const [key, value] of Object.entries(node))
+								uci.set(this.config, id, key, value);
+						}
+					});
+					this.status.textContent = _('Successfully imported %s nodes of total %s.').format(nodes.length, links.length) + ' ' +
+						_('Changes saved. Apply them to take effect.');
+				});
+			}
+		});
+		textbox?.focus();
+	}
+
+	reorderNode(item) {
+		const rows = item.source.nodes;
+		const from = rows.indexOf(item);
+		const position = E('input', { type: 'number', id: 'sbp-node-order-position', min: 1, max: rows.length, value: from + 1 });
+		const content = E('div', {}, [
+			E('label', { for: position.id }, [ _('Position in this source (1–%d)').format(rows.length) ]), position
+		]);
+		this.showDialog(_('Reorder node'), content, () => this.rowFocus(item.id), {
+			label: _('Save'), run: () => {
+				const to = position.valueAsNumber - 1;
+				if (!Number.isInteger(to) || to < 0 || to >= rows.length)
+					throw new Error(_('Enter a position from 1 to %d.').format(rows.length));
+				if (from === to)
+					return true;
+				return this.withMutation(() => this.persist(() => {
+					if (!uci.move(this.config, item.id, rows[to].id, to > from))
+						throw new Error(_('Node no longer exists'));
+					this.order.value = 'config';
+					this.page = Math.floor(to / NODE_PAGE_SIZE);
+				}));
+			}
+		});
+		position.focus();
+	}
+
+	confirmRemove(opener, items, all = false) {
+		if (!items.length || this.readonly || this.busy || this.updateTicket || this.probes.active)
+			return;
+		const ids = items.map(item => item.id);
+		const affectsMain = ids.includes(this.mainId);
+		const content = E('div', {}, [
+			E('p', {}, [all ? _('Remove %d nodes from all subscriptions?').format(ids.length) : _('Remove %s?').format(items[0].label)]),
+			all ? E('p', {}, [ _('Subscription URLs and manual nodes are kept.') ]) : null,
+			affectsMain ? E('p', {}, [all ? _('This clears the configured main node.') : _('The configured main node will change to an available node or be cleared.')]) : null,
+			E('p', {}, [ _('Node groups and routing rules that use these nodes may be affected. Changes take effect when applied.') ])
+		]);
+		this.showDialog(all ? _('Remove subscription nodes') : _('Remove node'), content,
+			() => all ? opener : this.rowFocus(ids[0]), {
+				label: _('Delete'), style: 'remove', run: () => this.withMutation(() => this.persist(() => {
+					for (const id of ids) {
+						uci.remove(this.config, id);
+						this.probes.forget(id);
+					}
+					if (all && affectsMain)
+						uci.set(this.config, 'config', 'main_node', 'nil');
+				}))
+			});
+	}
+}
+
+function formatNodeProtocol(type) {
+	return {
+		direct: _('Direct'), anytls: 'AnyTLS', http: 'HTTP', hysteria: 'Hysteria',
+		hysteria2: 'Hysteria2', shadowsocks: 'Shadowsocks', shadowtls: 'ShadowTLS',
+		socks: 'SOCKS', ssh: 'SSH', trojan: 'Trojan', tuic: 'TUIC', wireguard: 'WireGuard',
+		vless: 'VLESS', vmess: 'VMess'
+	}[type] || type || _('Unknown');
+}
+
+return view.extend({
+	load() {
+		return Promise.all([
+			uci.load('sbproxy'), sb.getBuiltinFeatures(), L.resolveDefault(callWriteAccess('uci', 'sbproxy', 'write'), false),
+			L.resolveDefault(uci.changes(), null)
+		]);
+	},
+
+	render([config, features, writable, changes]) {
+		sbpUI.loadStyles();
+		if (!document.querySelector('link[data-sbp-node-style]')) {
+			const version = L.env.nodespec?.action?.path?.match(/-(\d[\w-]*-r\d+)$/)?.[1] || L.env.resource_version;
+			document.head.appendChild(E('link', { rel: 'stylesheet',
+				href: L.resource(NODE_STYLE) + (version ? '?v=' + encodeURIComponent(version) : ''), 'data-sbp-node-style': '' }));
+		}
+		this.page = new NodePage(config, features, !writable || L.hasViewPermission() === false,
+			changes ? !!changes[config]?.length : null);
+		return this.page.render();
+	},
+
+	addFooter() {
+		const footer = this.super('addFooter', []);
+		this.page.footer = footer.querySelector('.cbi-page-actions');
+		this.page.footer?.classList.add('sbp-page--node', 'sbp-node-footer');
+		this.page.syncControls();
+		return footer;
+	},
+
+	handleSave() { return this.page.saveSettingsDraft(); },
+	handleSaveApply(ev, mode) { return this.page.saveAndApply(mode == '0'); },
+	handleReset() { return this.page.reset(); }
 });

@@ -1310,6 +1310,286 @@ msgstr "前置数据默认发送在路径而不是标头中。"
 msgid "Edit Nodes"
 msgstr "编辑节点"
 
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "%d matching nodes"
+msgstr "匹配到 %d 个节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "%d–%d of %d"
+msgstr "第 %d–%d 条，共 %d 条"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "%s: %d of %d tests returned a delay."
+msgstr "%s：%d / %d 个节点返回延迟。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "%s: %d tests completed."
+msgstr "%s：已测完 %d 个节点。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "A subscription update is already running."
+msgstr "已有订阅更新正在进行。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Active node unavailable"
+msgstr "暂无可识别的运行节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Add the pending list entry with + or clear the input before saving."
+msgstr "保存前请点「+」添加当前内容，或清空输入。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Advanced settings"
+msgstr "高级设置"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Apply pending SBProxy changes before updating subscriptions."
+msgstr "更新订阅前请先应用待生效的 SBProxy 更改。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Automatic selection is saved."
+msgstr "已保留自动选择设置"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Automatically selected node"
+msgstr "运行时自动选择"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Back to nodes"
+msgstr "返回节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Changes saved. Apply them to take effect."
+msgstr "更改已保存，应用后生效。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Check subscription update"
+msgstr "查看更新状态"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Configuration operation in progress"
+msgstr "正在处理配置"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Configured main node"
+msgstr "已配置主节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Configured node is unavailable"
+msgstr "已配置的节点不可用"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Configured order"
+msgstr "配置顺序"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Could not reload the node list. Reload the page to continue."
+msgstr "无法重新读取节点列表。请刷新页面后继续。"
+
+msgid "Could not verify pending changes. Reload before updating subscriptions."
+msgstr "无法检查待应用更改，请刷新页面再更新订阅。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Edit node: %s"
+msgstr "编辑节点：%s"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Enter a position from 1 to %d."
+msgstr "请输入 1 到 %d 的位置。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Locate node"
+msgstr "定位节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Looking up the active node…"
+msgstr "正在读取运行节点…"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Manual nodes"
+msgstr "手动节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Name (ascending)"
+msgstr "名称升序"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Name (descending)"
+msgstr "名称降序"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Next page"
+msgstr "下一页"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "No main node selected"
+msgstr "尚未选择主节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "No matching nodes"
+msgstr "没有匹配的节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "No nodes in this source"
+msgstr "此来源暂无节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "No nodes to test"
+msgstr "没有可测节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Node groups and routing rules that use these nodes may be affected. Changes take effect when applied."
+msgstr "引用这些节点的节点组和路由规则可能受影响。更改在应用后生效。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Node no longer exists"
+msgstr "节点已不存在"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Node source"
+msgstr "节点来源"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Paste one share link per line."
+msgstr "每行粘贴一条分享链接。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Position in this source (1–%d)"
+msgstr "在当前来源中的位置（1–%d）"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Preparing tests for %s…"
+msgstr "正在准备测速：%s…"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Previous page"
+msgstr "上一页"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Remove %d nodes from all subscriptions?"
+msgstr "移除所有订阅的 %d 个节点？"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Remove %s?"
+msgstr "移除 %s？"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Remove node"
+msgstr "移除节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Remove subscription nodes"
+msgstr "移除订阅节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Removes nodes from all subscriptions. Subscription URLs and manual nodes are kept."
+msgstr "移除来自所有订阅的节点，保留订阅地址和手动节点。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Reorder node"
+msgstr "调整节点顺序"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Routing rules choose the outbound node."
+msgstr "由路由规则决定出站节点。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Save or reset subscription settings before switching nodes."
+msgstr "切换节点前请保存或重置订阅设置。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Search node names"
+msgstr "搜索节点名称"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Selected"
+msgstr "已选定"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Set %s as main node"
+msgstr "将 %s 设为主节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Share links"
+msgstr "分享链接"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Sort nodes"
+msgstr "节点排序"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Subscription"
+msgstr "订阅"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Subscription URLs and manual nodes are kept."
+msgstr "订阅地址和手动节点会保留。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Subscription settings"
+msgstr "订阅管理"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Switch node"
+msgstr "切换"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Subscription update status timed out. The job may still be running."
+msgstr "查询订阅更新状态超时，任务可能仍在运行。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Subscriptions updated."
+msgstr "订阅已更新。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Test %d matches"
+msgstr "测试 %d 个匹配节点"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Test %s"
+msgstr "测试 %s"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Test failed"
+msgstr "测试失败"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Testing %s: %d of %d completed, up to %d per batch."
+msgstr "正在测试 %s：已完成 %d / %d，每批最多 %d 个。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "The configured main node will change to an available node or be cleared."
+msgstr "已配置的主节点将切换到可用节点或被清空。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "The subscription update is still being tracked. Check its status before starting another."
+msgstr "还有待确认的订阅更新。请先检查其状态。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "This clears the configured main node."
+msgstr "移除后将清空已配置的主节点。"
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:218
+#: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:219
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "UCI identifier"
+msgstr "UCI 标识符"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Unsaved changes. Save and apply settings before updating subscriptions."
+msgstr "设置已修改，请保存并应用后再更新订阅。"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Updating subscriptions…"
+msgstr "正在更新订阅…"
+
+#: htdocs/luci-static/resources/view/sbproxy/node.js
+msgid "Waiting to test"
+msgstr "等待测试"
+
+msgid "Wait for node testing to finish before updating subscriptions."
+msgstr "请在节点测速结束后更新订阅。"
+
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:649
 msgid "Email"
 msgstr "电子邮件"
@@ -5483,11 +5763,6 @@ msgstr "无法获取状态"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:167
 msgid "TUN and IPv6"
 msgstr "TUN 与 IPv6"
-
-#: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:218
-#: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:219
-msgid "UCI identifier"
-msgstr "UCI 标识符"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:410
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1529

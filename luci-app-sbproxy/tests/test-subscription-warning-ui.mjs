@@ -1,45 +1,38 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import { readFileSync } from 'node:fs';
 
-const source = fs.readFileSync(new URL('../htdocs/luci-static/resources/view/sbproxy/node.js', import.meta.url), 'utf8');
-const start = source.indexOf('o.onclick = function()', source.indexOf("'_update_subscriptions'"));
-const end = source.indexOf("o = s.taboption('subscription', form.Button, '_remove_subscriptions'", start);
-assert.ok(start >= 0 && end > start);
-const installHandler = Function('o', 'fs', 'ui', 'location', 'E', '_', 'setTimeout', source.slice(start, end));
+const source = readFileSync(new URL('../htdocs/luci-static/resources/view/sbproxy/node.js', import.meta.url), 'utf8');
+const { runSubscriptionUpdate, subscriptionUpdateFeedback } = Function('_',
+	source.slice(source.indexOf('async function runSubscriptionUpdate'), source.indexOf('class NodePage')) +
+	'\nreturn { runSubscriptionUpdate, subscriptionUpdateFeedback };')(text => text);
+
 String.prototype.format = function (value) { return this.replace(/%[sd]/, value); };
+const filename = '/etc/sbproxy/scripts/update_subscriptions.sh';
+const ticket = 'FixtureJob01';
 
-for (const [code, stdout, expected] of [
-	[0, '', ['reload']],
-	[0, 'partial-mihomo\n', ['modal']],
-	[1, '', ['error', 'reset']],
-	[1, 'partial-mihomo\n', ['error', 'warning', 'reset']],
-]) {
-	const events = [];
-	const option = { map: { reset() { events.push('reset'); } } };
-	const element = (tag, attrs, children) => ({ tag, attrs, children });
-	let close;
-	const ui = {
-		addNotification(_area, _message, level) { events.push(level || 'error'); },
-		showModal(_title, parts) {
-			events.push('modal');
-			assert.match(parts[0].attrs, /Existing nodes.*were kept/);
-			close = parts[1].children[0].attrs.click;
-		},
-	};
-	const calls = [];
-	installHandler(option, { exec: async (_path, params) => {
+for (const [code, stdout, hasWarning] of [[0, '', false], [0, 'partial-mihomo\n', true], [1, '', false], [1, 'partial-mihomo\r\n', true]]) {
+	const calls = [], tickets = [], delays = [];
+	const result = await runSubscriptionUpdate(async (path, params) => {
+		assert.equal(path, filename);
 		calls.push(params);
-		if (params[0] === '--start') return { code: 0, stdout: 'FixtureJob01\n' };
-		return calls.length === 2 ? { code: 0, stdout: 'pending\n' } : { code, stdout };
-	} }, ui,
-		{ reload() { events.push('reload'); } }, element, text => text, resolve => resolve());
-	await option.onclick();
-	assert.deepEqual(events, expected);
-	assert.deepEqual(calls, [['--start'], ['--status', 'FixtureJob01'], ['--status', 'FixtureJob01']]);
-	if (close) {
-		close();
-		assert.equal(events.at(-1), 'reload');
-	}
+		return [ { code: 0, stdout: ticket + '\n' }, { code: 0, stdout: 'pending\n' }, { code, stdout } ][calls.length - 1];
+	}, ms => delays.push(ms), null, value => tickets.push(value));
+	const feedback = subscriptionUpdateFeedback(result);
+	assert.equal(Boolean(feedback.error), code !== 0);
+	assert.equal(Boolean(feedback.warning), hasWarning);
+	if (hasWarning)
+		assert.match(feedback.warning, /Existing nodes.*were kept/);
+	assert.deepEqual(calls, [['--start'], ['--status', ticket], ['--status', ticket]]);
+	assert.deepEqual(tickets, [ticket]);
+	assert.deepEqual(delays, [2000]);
 }
 
-console.log('Subscription update notifications passed');
+const resume = await runSubscriptionUpdate(async (_path, params) => {
+	assert.deepEqual(params, ['--status', ticket]);
+	return { code: 0, stdout: '' };
+}, () => assert.fail('Should not wait for a finished job'), ticket);
+assert.equal(resume.code, 0);
+await assert.rejects(runSubscriptionUpdate(async () => ({ code: 0, stdout: 'not a ticket' }), () => {}), /Invalid response/);
+const running = await runSubscriptionUpdate(async () => ({ code: 2 }), () => {});
+assert.match(subscriptionUpdateFeedback(running).error, /already running/);
+console.log('Subscription background ticket, resume and feedback passed');
