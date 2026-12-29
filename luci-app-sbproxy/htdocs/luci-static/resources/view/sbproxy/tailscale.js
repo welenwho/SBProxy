@@ -15,6 +15,7 @@
 'require view';
 
 'require sbproxy as sb';
+'require sbproxy-ui as sbpUI';
 'require tools.widgets as widgets';
 
 const callTailscaleStatus = rpc.declare({
@@ -42,23 +43,6 @@ const callTailscalePing = rpc.declare({
 	params: [ 'target' ],
 	expect: { '': {} }
 });
-
-/* Theme headers can stick below the page toolbar even inside a horizontal
- * scroll container, covering peer rows. Keep status headers in normal flow
- * and contain theme table margins within each scrollable table. */
-const tailscaleStatusStyle = `
-#tailscale_status .table .tr > .th {
-	position: static;
-}
-#tailscale_status .sbproxy-tailscale-table {
-	min-width: 0;
-	overflow-x: auto;
-}
-#tailscale_status .sbproxy-tailscale-table > .table {
-	width: 100% !important;
-	margin: 0;
-}
-`;
 
 function ipv4Subnet(address) {
 	const parts = (address || '').split('/');
@@ -101,12 +85,11 @@ function tailscaleStatusRow(label, value) {
 	]);
 }
 
-function tailscaleStatusSection(title, content, description) {
-	const children = [ E('h3', {}, title) ];
-	if (description)
-		children.push(E('p', { 'class': 'cbi-section-descr' }, description));
-	children.push(content);
-	return E('div', { 'class': 'cbi-section' }, children);
+function tailscaleFacts(entries) {
+	return E('dl', { 'class': 'sbp-management-facts' }, entries.flatMap(([label, value]) => [
+		E('dt', {}, label),
+		E('dd', {}, value == null || value === '' ? '-' : value)
+	]));
 }
 
 function formatTailscaleBytes(value) {
@@ -119,55 +102,9 @@ function renderTailscaleRouteDiscovery(status) {
 		return E('span', { 'style': 'color:green' }, _('Available'));
 	if (status?.peer_routes_available === false)
 		return E('span', {
-			'style': 'color:orange',
-			'title': status.peer_routes_error || ''
+			'style': 'color:orange'
 		}, _('Unavailable; configured routes are kept'));
 	return '-';
-}
-
-function renderTailscaleAccountControl(status) {
-	const backendState = status?.backend_state;
-	if (backendState === 'Running') {
-		const accountName = status?.self?.user || status?.network_name || _('Connected');
-		const accountLink = E('a', {
-			'href': 'https://login.tailscale.com/admin/machines',
-			'target': '_blank',
-			'rel': 'noreferrer noopener'
-		}, accountName);
-		const button = E('button', {
-			'type': 'button',
-			'class': 'btn cbi-button cbi-button-negative'
-		}, _('Log out'));
-		button.onclick = async function() {
-			if (!confirm(_('Are you sure you want to log out of Tailscale on this device?')))
-				return;
-			button.disabled = true;
-			const result = await callTailscaleLogout();
-			ui.addNotification(null, E('p', {}, [
-				result.code === 0 ? _('Tailscale logged out.') : (result.output || _('Logout failed.'))
-			]), result.code === 0 ? 'info' : 'error');
-			button.disabled = false;
-			if (result.code === 0)
-				window.setTimeout(() => window.location.reload(), 500);
-		};
-		return E('div', {}, [
-			E('span', { 'style': 'color:green' }, [ _('Connected') + ': ', accountLink ]),
-			E('br'),
-			button
-		]);
-	}
-	if (backendState === 'NeedsLogin') {
-		return status?.auth_url && /^https?:\/\//i.test(status.auth_url)
-			? E('a', {
-				'href': status.auth_url,
-				'target': '_blank',
-				'rel': 'noreferrer noopener'
-			}, _('Open login page'))
-			: E('span', { 'style': 'color:orange' }, _('Waiting for login URL'));
-	}
-	if (backendState === 'NeedsMachineAuth')
-		return E('span', { 'style': 'color:orange' }, _('Waiting for machine approval'));
-	return _('Not logged in');
 }
 
 function formatTailscaleBackendState(status) {
@@ -176,7 +113,7 @@ function formatTailscaleBackendState(status) {
 		return status?.enabled ? _('Not running') : _('Disabled');
 	switch (backendState) {
 	case 'Running':
-		return _('Connected');
+		return status.running ? _('Connected') : _('Not running');
 	case 'NeedsLogin':
 	case 'NoState':
 		return _('Not logged in');
@@ -209,12 +146,8 @@ function renderTailscaleNodeOverview(status, configuredAdvertiseRoutes) {
 	const selectedExitNode = (status?.exit_nodes || []).find(node => node.selected);
 	const self = status?.self || {};
 	return E('table', { 'class': 'table' }, [
-		tailscaleStatusRow(_('Backend State'), formatTailscaleBackendState(status)),
-		tailscaleStatusRow(_('Account'), self.user || status?.network_name),
-		tailscaleStatusRow(_('Tailnet'), status?.network_name),
 		tailscaleStatusRow(_('Hostname'), self.host_name),
 		tailscaleStatusRow(_('DNS Name'), self.dns_name),
-		tailscaleStatusRow(_('Tailscale Addresses'), (self.ips || []).join(', ')),
 		tailscaleStatusRow(_('Operating System'), self.os),
 		tailscaleStatusRow(_('Stable ID'), self.stable_id),
 		tailscaleStatusRow(_('Key Expiry'), self.key_expiry || _('No expiry reported')),
@@ -251,13 +184,13 @@ function renderTailscaleHealth(status) {
 			label: _('Peer status API'),
 			state: status?.peers_available === true ? 'healthy' : 'warning',
 			detail: status?.peers_available === true ? _('%d nodes detected').format((status.peers || []).length) :
-				(status?.peers_error || _('Peer status is unavailable'))
+				(_('Peer status is unavailable'))
 		},
 		{
 			label: _('Peer route API'),
 			state: status?.peer_routes_available === true ? 'healthy' : 'warning',
 			detail: status?.peer_routes_available === true ? _('%d routes advertised by peers').format((status.peer_routes || []).length) :
-				(status?.peer_routes_error || _('Peer route status is unavailable'))
+				(_('Peer route status is unavailable'))
 		},
 		{
 			label: _('System policy routing'),
@@ -346,119 +279,265 @@ function renderTailscaleRoutes(status, configuredPeerRoutes, acceptRoutes) {
 			tailscaleStatusRow(_('Policy Rules'), _('%d table 52 rules').format((systemRouting.rules || []).length))
 		]),
 		E('h4', {}, _('Routes Advertised by Peers')),
-		E('div', { 'class': 'sbproxy-tailscale-table' }, E('table', { 'class': 'table' }, routeRows)),
+		E('div', { 'class': 'sbp-management-table' }, E('table', { 'class': 'table' }, routeRows)),
 		E('h4', {}, _('Installed System Routes')),
-		E('div', { 'class': 'sbproxy-tailscale-table' }, E('table', { 'class': 'table' }, systemRows))
+		E('div', { 'class': 'sbp-management-table' }, E('table', { 'class': 'table' }, systemRows))
 	]);
 }
 
 function renderPeerDetails(peer) {
-	return E('table', { 'class': 'table' }, [
-		tailscaleStatusRow(_('Hostname'), peer?.host_name),
-		tailscaleStatusRow(_('DNS Name'), peer?.dns_name),
-		tailscaleStatusRow(_('User'), peer?.user),
-		tailscaleStatusRow(_('Operating System'), peer?.os),
-		tailscaleStatusRow(_('Tailscale Addresses'), (peer?.ips || []).join(', ')),
-		tailscaleStatusRow(_('Stable ID'), peer?.stable_id),
-		tailscaleStatusRow(_('State'), peer?.online ? (peer.active ? _('Active') : _('Online')) : _('Offline')),
-		tailscaleStatusRow(_('Key Expired'), peer?.expired ? _('Yes') : _('No')),
-		tailscaleStatusRow(_('Key Expiry'), peer?.key_expiry || _('No expiry reported')),
-		tailscaleStatusRow(_('Last Seen'), peer?.last_seen),
-		tailscaleStatusRow(_('Exit Node'), peer?.exit_node === 'offered' ? _('Available') : peer?.exit_node),
-		tailscaleStatusRow(_('Received / Sent'), `${formatTailscaleBytes(peer?.rx_bytes)} / ${formatTailscaleBytes(peer?.tx_bytes)}`)
+	const details = tailscaleFacts([
+		[ _('DNS Name'), peer.dns_name ],
+		[ _('User'), peer.user ],
+		[ _('Operating System'), peer.os ],
+		[ _('Stable ID'), peer.stable_id ],
+		[ _('Key Expired'), peer.expired ? _('Yes') : _('No') ],
+		[ _('Key Expiry'), peer.key_expiry || _('No expiry reported') ],
+		[ _('Last Seen'), peer.last_seen ],
+		[ _('Exit Node'), peer.exit_node === 'offered' ? _('Available') : peer.exit_node ],
+		[ _('Received / Sent'), `${formatTailscaleBytes(peer.rx_bytes)} / ${formatTailscaleBytes(peer.tx_bytes)}` ]
+	]);
+	return E([], [
+		tailscaleFacts([
+			[ _('Tailscale Addresses'), (peer.ips || []).join(', ') ],
+			[ _('State'), peer.online ? (peer.active ? _('Active') : _('Online')) : _('Offline') ]
+		]),
+		disclosure(_('Diagnostics'), details)
 	]);
 }
 
-async function showTailscalePeerDetails(peer, button) {
-	button.disabled = true;
-	try {
-		const result = await callTailscalePeerDetails(peer.address);
-		if (result.code !== 0 || !result.peer) {
-			ui.addNotification(null, E('p', {}, result.output || _('Unable to read peer details.')), 'error');
-			return;
-		}
-		ui.showModal(_('Peer Details'), [
-			renderPeerDetails(result.peer),
-			E('div', { 'class': 'right' }, E('button', {
-				'type': 'button',
-				'class': 'btn cbi-button',
-				'click': ui.hideModal
-			}, _('Close')))
-		]);
-	} finally {
-		button.disabled = false;
-	}
+function disclosure(title, content, attrs) {
+	return E('details', { 'class': 'sbp-disclosure', ...attrs }, [
+		E('summary', {}, title), content
+	]);
 }
 
-async function probeTailscalePeerPath(peer, button) {
-	button.disabled = true;
-	try {
-		const result = await callTailscalePing(peer.address);
-		ui.showModal(_('Peer Path'), [
-			E('pre', { 'style': 'white-space:pre-wrap' },
-				(result.output || (result.code === 0 ? _('Peer is reachable.') : _('Peer test failed.'))).trim()),
-			E('div', { 'class': 'right' }, E('button', {
-				'type': 'button',
-				'class': 'btn cbi-button',
-				'click': ui.hideModal
-			}, _('Close')))
-		]);
-	} finally {
-		button.disabled = false;
-	}
+function actions(children) {
+	return E('div', { 'class': 'right sbp-actions sbp-management-actions' }, children);
 }
 
-function renderTailscalePeers(status) {
-	const peers = (status?.peers || []).filter(peer => !peer.self).sort((a, b) => {
-		if (a.online !== b.online)
-			return a.online ? -1 : 1;
-		return (a.dns_name || '').localeCompare(b.dns_name || '');
+function button(label, click, style) {
+	return E('button', { 'type': 'button', 'class': 'btn cbi-button' + (style ? ' ' + style : ''), click }, label);
+}
+
+function showTailscalePeerDetails(peer, opener, canWrite) {
+	const content = E('div', { 'role': 'status' });
+	const output = E('div', { 'role': 'status' });
+	const close = button(_('Close'), () => {
+		ui.hideModal();
+		const replacement = Array.from(document.querySelectorAll('#tailscale_status [data-peer-address]'))
+			.find(control => control.dataset.peerAddress === peer.address);
+		(opener.isConnected ? opener : replacement || document.querySelector('#tailscale_status strong[role="status"]'))?.focus();
 	});
-	const rows = [
-		E('tr', { 'class': 'tr table-titles' }, [
-			E('th', { 'class': 'th' }, _('Peer')),
-			E('th', { 'class': 'th' }, _('Tailscale IP')),
-			E('th', { 'class': 'th' }, _('State')),
-			E('th', { 'class': 'th' }, _('Actions'))
-		])
-	];
-	for (const peer of peers) {
-		const detailsButton = E('button', {
-			'type': 'button',
-			'class': 'btn cbi-button cbi-button-neutral'
-		}, _('Details'));
-		const pathButton = E('button', {
-			'type': 'button',
-			'class': 'btn cbi-button cbi-button-action'
-		}, _('Test Path'));
-		detailsButton.onclick = () => showTailscalePeerDetails(peer, detailsButton);
-		pathButton.onclick = () => probeTailscalePeerPath(peer, pathButton);
-		rows.push(E('tr', { 'class': 'tr' }, [
-			E('td', { 'class': 'td' }, peer.dns_name || '-'),
-			E('td', { 'class': 'td' }, peer.address || '-'),
-			E('td', { 'class': 'td' }, peer.online ? E('span', { 'style': 'color:green' }, _('Online')) : _('Offline')),
-			E('td', { 'class': 'td' }, [ detailsButton, ' ', pathButton ])
-		]));
+	const retry = button(_('Retry'), load);
+	const test = button(_('Test Path'), async () => {
+		if (test.disabled) return;
+		close.focus();
+		test.disabled = true;
+		dom.content(output, _('Testing…'));
+		const result = await L.resolveDefault(callTailscalePing(peer.address), { code: 1 });
+		if (output.isConnected)
+			dom.content(output, E('pre', {}, (result.output ||
+				(result.code === 0 ? _('Peer is reachable.') : _('Peer test failed.'))).trim()));
+		test.disabled = false;
+	});
+
+	async function load() {
+		if (retry.disabled) return;
+		if (document.activeElement === retry) close.focus();
+		retry.disabled = retry.hidden = true;
+		dom.content(content, _('Loading'));
+		const result = await L.resolveDefault(callTailscalePeerDetails(peer.address), {});
+		retry.disabled = false;
+		if (!content.isConnected) return;
+		if (result.code === 0 && result.peer) {
+			dom.content(content, renderPeerDetails(result.peer));
+		} else {
+			dom.content(content, _('Unable to read peer details.'));
+			retry.hidden = false;
+		}
 	}
-	if (!peers.length)
-		rows.push(E('tr', { 'class': 'tr' }, E('td', { 'class': 'td', 'colspan': 4 }, _('No peers found.'))));
-	return E('div', { 'class': 'sbproxy-tailscale-table' }, E('table', { 'class': 'table' }, rows));
+
+	close.setAttribute('data-modal-cancel', '');
+	ui.showModal(_('Peer Details'), [
+		E('p', {}, E('strong', {}, peer.host_name || peer.dns_name || peer.address)),
+		actions([retry, canWrite ? test : null, close]), output, content
+	], 'sbp-management-modal');
+	close.focus();
+	load();
 }
 
-function renderTailscaleStatus(status, configuredPeerRoutes, configuredAdvertiseRoutes, acceptRoutes) {
-	const content = [
-		tailscaleStatusSection(_('Node Overview'), renderTailscaleNodeOverview(status, configuredAdvertiseRoutes)),
-		tailscaleStatusSection(_('Health Status'), renderTailscaleHealth(status),
-			_('Derived locally from the embedded backend, interface, peer API, and system routes. This is not the official Tailscale Health or netcheck result.')),
-		tailscaleStatusSection(_('Peers'), renderTailscalePeers(status)),
-		tailscaleStatusSection(_('Interface'), renderTailscaleInterface(status)),
-		tailscaleStatusSection(_('Route Status'), renderTailscaleRoutes(status, configuredPeerRoutes, acceptRoutes))
-	];
-	if (status?.enabled && status?.code !== 0)
-		content.unshift(E('div', { 'class': 'alert-message warning' },
-			(status.output || _('Waiting for the embedded backend...')).trim()));
-	return E('div', {}, content);
+function renderTailscalePeers(status, canWrite) {
+	if (!status)
+		return E('p', { 'class': 'sbp-meta' }, _('Loading'));
+	if (!status.running || status.peers_available !== true)
+		return E('p', { 'class': 'sbp-meta' }, _('Peer status is unavailable'));
+	const peers = (status.peers || []).filter(peer => !peer.self).sort((a, b) =>
+		Number(!!b.online) - Number(!!a.online) || (a.dns_name || '').localeCompare(b.dns_name || ''));
+	if (!peers.length)
+		return E('p', { 'class': 'sbp-meta' }, _('No peers found.'));
+
+	return E('ul', { 'class': 'sbp-list sbp-management-list', 'role': 'list' }, peers.map(peer => {
+		const name = peer.host_name || peer.dns_name || peer.address || '-';
+		const details = button(_('Details'), () => showTailscalePeerDetails(peer, details, canWrite));
+		details.setAttribute('aria-label', _('%s — %s').format(name, _('Details')));
+		details.dataset.peerAddress = peer.address || '';
+		return E('li', { 'class': 'sbp-management-row' }, [
+			E('div', {}, [
+				E('strong', {}, name),
+				E('div', { 'class': 'sbp-meta' }, [
+					peer.online ? _('Online') : _('Offline'), peer.address ? ' · ' + peer.address : ''
+				])
+			]),
+			peer.address ? actions(details) : null
+		]);
+	}));
 }
+
+function tailscaleDashboard(config, canWrite, refresh) {
+	const state = E('strong', { 'role': 'status', 'tabindex': '-1' });
+	const address = E('div', { 'class': 'sbp-meta' });
+	const account = E('div', { 'class': 'sbp-actions sbp-management-actions' });
+	const notice = E('div', { 'role': 'status', 'class': 'sbp-notice sbp-management-message' });
+	const peers = E('div');
+	const peerSection = E('section', { 'class': 'sbp-section' }, [
+		E('div', { 'class': 'sbp-toolbar' }, [
+			E('h3', {}, _('Peers')), E('a', { 'href': '#tailscale-settings' }, _('Settings'))
+		]),
+		peers
+	]);
+	const diagnosticContent = E('div');
+	const diagnostic = disclosure(_('Diagnostics'), diagnosticContent);
+	let latest = null, stale = false, awaitingLogout = false;
+	let accountKey, peerKey;
+
+	function confirmLogout(opener) {
+		if (awaitingLogout || stale || latest?.backend_state !== 'Running') return;
+		const message = E('p', { 'role': 'status' });
+		const cancel = button(_('Cancel'), () => {
+			ui.hideModal();
+			opener.focus();
+		});
+		const confirm = button(_('Log out'), async () => {
+			if (confirm.disabled) return;
+			message.tabIndex = -1;
+			message.focus();
+			confirm.disabled = cancel.disabled = true;
+			dom.content(message, _('Logging out…'));
+			const result = await L.resolveDefault(callTailscaleLogout(), {});
+			if (result.code === 0) {
+				awaitingLogout = true;
+				latest = null;
+				paint();
+				ui.hideModal();
+				state.focus();
+				refresh();
+			} else {
+				dom.content(message, _('Logout failed.'));
+				confirm.disabled = cancel.disabled = false;
+				cancel.focus();
+			}
+		}, 'cbi-button-negative');
+		cancel.setAttribute('data-modal-cancel', '');
+		ui.showModal(_('Log out'), [
+			E('p', {}, _('Logging out disconnects this device from the Tailnet. Sign in again to restore access.')),
+			message, actions([cancel, confirm])
+		], 'sbp-management-modal');
+		cancel.focus();
+	}
+
+	function paintAccount(status) {
+		const key = JSON.stringify([status?.backend_state, status?.running, status?.self?.user, status?.network_name, status?.auth_url]);
+		if (accountKey === key) return;
+		accountKey = key;
+		const focused = account.contains(document.activeElement);
+		const controls = [];
+		if (status?.running) {
+			controls.push(E('a', {
+				'href': 'https://login.tailscale.com/admin/machines', 'target': '_blank', 'rel': 'noreferrer noopener'
+			}, status.self?.user || status.network_name || _('Manage devices')));
+			if (canWrite) {
+				const logout = button(_('Log out'), () => confirmLogout(logout), 'cbi-button-negative');
+				controls.push(logout);
+			}
+		} else if (status?.backend_state === 'NeedsLogin' && canWrite &&
+		    status.auth_url && /^https?:\/\//i.test(status.auth_url)) {
+			controls.push(E('a', {
+				'class': 'btn cbi-button cbi-button-action important',
+				'href': status.auth_url, 'target': '_blank', 'rel': 'noreferrer noopener'
+			}, _('Open login page')));
+		}
+		dom.content(account, controls);
+		if (focused) (controls[0] || state).focus();
+	}
+
+	function paint() {
+		const stateText = stale ? _('Unable to refresh Tailscale status.') :
+			latest ? formatTailscaleBackendState(latest) : _('Loading');
+		if (state.textContent !== stateText)
+			dom.content(state, stateText);
+		const ips = (latest?.self?.ips || []).length ? latest.self.ips :
+			[ ...(latest?.interface?.ipv4 || []), ...(latest?.interface?.ipv6 || []) ];
+		const addresses = stale || !latest?.running ? '' : ips.join(' · ');
+		if (address.textContent !== addresses)
+			dom.content(address, addresses);
+		let hint = '';
+		if (!stale && latest?.enabled) {
+			if (latest.code !== 0)
+				hint = _('Waiting for the embedded backend...');
+			else if (latest.backend_state === 'NeedsLogin' && !latest.auth_url)
+				hint = _('Waiting for login URL');
+			else if (latest.running && (!latest.interface?.present || !latest.interface?.up ||
+			    !ips.length || latest.peer_routes_available === false || latest.peers_available === false))
+				hint = _('Check Tailscale diagnostics.');
+		}
+		if (notice.textContent !== hint)
+			dom.content(notice, hint);
+		paintAccount(stale ? null : latest);
+		peerSection.hidden = !latest?.running;
+		const key = JSON.stringify([stale, !!latest, latest?.running, latest?.peers_available, latest?.peers]);
+		if (peerKey !== key && (stale || !latest?.running || !peers.contains(document.activeElement))) {
+			peerKey = key;
+			const focused = peers.contains(document.activeElement);
+			dom.content(peers, stale ? E('p', { 'class': 'sbp-meta' }, _('Peer status is unavailable')) :
+				renderTailscalePeers(latest, canWrite));
+			if (focused) state.focus();
+		}
+
+		diagnostic.hidden = stale || !latest?.enabled;
+		if (diagnostic.open && !diagnostic.hidden)
+			dom.content(diagnosticContent, [
+				E('h4', {}, _('Node Overview')), renderTailscaleNodeOverview(latest, config.advertise),
+				E('h4', {}, _('Health Status')), E('div', { 'class': 'sbp-management-table' }, renderTailscaleHealth(latest)),
+				E('h4', {}, _('Interface')), renderTailscaleInterface(latest),
+				E('h4', {}, _('Route Status')), renderTailscaleRoutes(latest, config.peer, config.accept)
+			]);
+	}
+
+	peers.addEventListener('focusout', () => queueMicrotask(paint));
+	diagnostic.addEventListener('toggle', paint);
+	paint();
+	return {
+		node: E('div', { 'id': 'tailscale_status' }, [
+			E('section', { 'class': 'sbp-section sbp-summary' }, [
+				E('div', { 'class': 'sbp-toolbar' }, [
+					E('div', {}, [state, address]), account
+				]),
+				notice
+			]),
+			peerSection, diagnostic
+		]),
+		update(status, unavailable = false) {
+			if (status && (!awaitingLogout || status.backend_state !== 'Running')) {
+				latest = status;
+				awaitingLogout = false;
+			}
+			stale = unavailable;
+			paint();
+		}
+	};
+}
+
 
 return view.extend({
 	load() {
@@ -466,25 +545,24 @@ return view.extend({
 			uci.load('sbproxy'),
 			sb.getBuiltinFeatures(),
 			L.resolveDefault(uci.load('tailscale'), null),
-			L.resolveDefault(resolveTailscaleStatus(), {}),
+			L.resolveDefault(resolveTailscaleStatus(800, null), null),
 			L.resolveDefault(getLocalAdvertiseSubnets(), [])
 		]);
 	},
 
 	render(data) {
+		sbpUI.loadStyles();
 		let m, s, o, subnetRouteOption, advertiseRouteOption, exitNodeOption;
 		const features = data[1];
 		const tailscaleStatus = data[3] || {};
-		const standaloneTailscaleEnabled = tailscaleStatus.standalone_installed === true &&
-			uci.get('tailscale', 'settings', 'enabled') === '1';
+		let standaloneInstalled = tailscaleStatus.standalone_installed === true;
 		const configuredExitNode = uci.get(data[0], 'tailscale', 'exit_node') || '';
 		const configuredPeerRoutes = L.toArray(uci.get(data[0], 'tailscale', 'subnet_routes'));
 		const configuredAdvertiseRoutes = L.toArray(uci.get(data[0], 'tailscale', 'advertise_routes'));
 		const acceptRoutes = uci.get(data[0], 'tailscale', 'accept_routes') === '1';
 		const localAdvertiseSubnets = data[4] || [];
 
-		m = new form.Map('sbproxy', _('Virtual Networking'),
-			_('Runs Tailscale inside the SBProxy sing-box process. It can run without a proxy node; the independent Tailscale service must be disabled first.'));
+		m = new form.Map('sbproxy');
 
 		s = m.section(form.NamedSection, 'tailscale', 'sbproxy');
 		s.hidetitle = true;
@@ -497,7 +575,43 @@ return view.extend({
 		s.tab('authentication', _('Authentication'));
 		s.tab('advanced', _('Extra Settings'),
 			_('tailscale0 is the standard Tailscale kernel device; sbproxy_ts is the OpenWrt logical interface used by netifd and firewall integration.'));
-		s.tab('status', _('Status'));
+
+		const settingsGroups = s.tabs;
+		const openedGroups = new Set();
+		s.renderUCISection = async function(sectionId) {
+			const groups = await Promise.all(settingsGroups.map(async ({ name, title, description }) => {
+				const content = await this.renderOptions(name, sectionId);
+				if (name === 'general') return content;
+				return createGroup(name, title, E('div', {}, [
+					description ? E('p', { 'class': 'cbi-section-descr' }, description) : null, content
+				]));
+			}));
+			return E([], [
+				groups[0], groups[1], groups[2],
+				createGroup('more', _('Advanced Settings'), E('div', {}, groups.slice(3)))
+			]);
+		};
+
+		function createGroup(name, title, content) {
+			const group = disclosure(title, content, { 'open': openedGroups.has(name) || null });
+			group.addEventListener('toggle', () => {
+				if (group.open) openedGroups.add(name);
+				else openedGroups.delete(name);
+			});
+			return group;
+		}
+
+		const save = m.save.bind(m);
+		m.save = (...args) => save(...args).catch(error => {
+			for (const option of s.children) {
+				if (!option.isActive('tailscale') || option.isValid('tailscale')) continue;
+				const field = m.findElement('data-field', option.cbid('tailscale'));
+				for (let group = field?.closest('details'); group; group = group.parentElement.closest('details'))
+					group.open = true;
+			}
+			throw error;
+		});
+
 
 		o = s.taboption('general', form.Flag, 'enabled', _('Enable embedded Tailscale'),
 			_('Runs Tailscale inside the SBProxy sing-box process. It can run without a proxy node; the independent Tailscale service must be disabled first.'));
@@ -508,15 +622,9 @@ return view.extend({
 				return true;
 			if (!features.with_tailscale)
 				return _('The installed sing-box build does not include Tailscale support.');
-			if (standaloneTailscaleEnabled)
+			if (standaloneInstalled && uci.get('tailscale', 'settings', 'enabled') === '1')
 				return _('Disable the independent Tailscale service before enabling the embedded backend.');
 			return true;
-		};
-
-		o = s.taboption('general', form.DummyValue, '_account', _('Account'));
-		o.depends('enabled', '1');
-		o.renderWidget = function() {
-			return E('div', { 'id': 'tailscale_account' }, renderTailscaleAccountControl(tailscaleStatus));
 		};
 
 		o = s.taboption('general', form.Value, 'hostname', _('Device name'));
@@ -532,7 +640,7 @@ return view.extend({
 			_('Select subnets advertised by peers after login. Custom CIDR values remain supported.'));
 		/* Keep the dynamic-list combobox alive even when the initial status RPC
 		 * times out before it can return peer routes. */
-		subnetRouteOption.value('-', _('Loading'));
+		subnetRouteOption.value('-', _('Enter a custom CIDR'));
 		const peerRouteValues = [];
 		for (const route of (tailscaleStatus.peer_routes || [])) {
 			if (!route.route || peerRouteValues.includes(route.route))
@@ -577,8 +685,10 @@ return view.extend({
 			const widget = getTailscaleWidget(subnetRouteOption);
 			if (!widget || typeof widget.addChoices !== 'function')
 				return;
-			for (const value of values)
+			for (const value of values) {
 				peerRouteValues.push(value);
+				subnetRouteOption.value(value, labels[value]);
+			}
 			widget.addChoices(values, labels);
 		}
 
@@ -586,7 +696,7 @@ return view.extend({
 			_('Select local interface subnets to publish. Custom CIDR values remain supported.'));
 		/* Keep this list upgradeable when an interface appears after the page was
 		 * opened, while retaining the free-form CIDR fallback. */
-		advertiseRouteOption.value('-', _('Loading'));
+		advertiseRouteOption.value('-', _('Enter a custom CIDR'));
 		const advertiseRouteValues = [];
 		for (const route of localAdvertiseSubnets) {
 			if (!route.value || advertiseRouteValues.includes(route.value))
@@ -618,8 +728,10 @@ return view.extend({
 			const widget = getTailscaleWidget(advertiseRouteOption);
 			if (!widget || typeof widget.addChoices !== 'function')
 				return;
-			for (const value of values)
+			for (const value of values) {
 				advertiseRouteValues.push(value);
+				advertiseRouteOption.value(value, labels[value]);
+			}
 			widget.addChoices(values, labels);
 		}
 
@@ -673,8 +785,10 @@ return view.extend({
 					options[node.address] = E('option', { value: node.address }, label);
 					select.appendChild(options[node.address]);
 				}
-				if (!exitNodeValues.includes(node.address))
+				if (!exitNodeValues.includes(node.address)) {
 					exitNodeValues.push(node.address);
+					exitNodeOption.value(node.address, label);
+				}
 			}
 			if (configuredExitNode && !options[configuredExitNode]) {
 				select.appendChild(E('option', {
@@ -995,13 +1109,14 @@ return view.extend({
 		o.inputstyle = 'action';
 		o.depends('enabled', '1');
 		o.onclick = async function(sectionId) {
+			if (m.readonly || !L.hasViewPermission()) return;
 			const target = this.section.formvalue(sectionId, '_ping_target');
 			if (!target) {
 				ui.addNotification(null, E('p', {}, _('Enter a peer test target first.')), 'warning');
 				return;
 			}
-			const result = await callTailscalePing(target);
-			ui.addNotification(null, E('pre', { 'style': 'white-space:pre-wrap' },
+			const result = await L.resolveDefault(callTailscalePing(target), { code: 1 });
+			ui.addNotification(null, E('pre', { 'style': 'white-space:pre-wrap;overflow-wrap:anywhere' },
 				(result.output || (result.code === 0 ? _('Peer is reachable.') : _('Peer test failed.'))).trim()),
 				result.code === 0 ? 'info' : 'error');
 		};
@@ -1046,12 +1161,6 @@ return view.extend({
 		o.depends('enabled', '1');
 		o.rmempty = false;
 
-		o = s.taboption('status', form.DummyValue, '_status');
-		o.render = function() {
-			return E('div', { 'id': 'tailscale_status' },
-				renderTailscaleStatus(tailscaleStatus, configuredPeerRoutes, configuredAdvertiseRoutes, acceptRoutes));
-		};
-
 		/* LuCI removes options hidden by unsatisfied dependencies on save unless
 		 * retain is enabled.  Toggling embedded Tailscale off must stop the
 		 * backend without erasing its device, route, DNS, security or relay
@@ -1061,7 +1170,7 @@ return view.extend({
 				option.retain = true;
 		}
 
-		let statusRefreshPromise;
+		let statusRefreshPromise, dashboard;
 		function refreshTailscaleStatus() {
 			if (statusRefreshPromise)
 				return statusRefreshPromise;
@@ -1069,17 +1178,13 @@ return view.extend({
 			/* The backend status call executes several sing-box API commands. Keep
 			 * it bounded so a hung API cannot block every later poll/focus refresh. */
 			statusRefreshPromise = L.resolveDefault(resolveTailscaleStatus(4000, null), null).then((status) => {
-				if (!status)
-					return null;
-				addPeerRouteChoices(status);
-				addExitNodeChoices(status);
-				const account = document.getElementById('tailscale_account');
-				const statusView = document.getElementById('tailscale_status');
-				if (account)
-					dom.content(account, renderTailscaleAccountControl(status));
-				if (statusView)
-					dom.content(statusView,
-						renderTailscaleStatus(status, configuredPeerRoutes, configuredAdvertiseRoutes, acceptRoutes));
+				const available = typeof status?.enabled === 'boolean';
+				if (available) {
+					standaloneInstalled = status.standalone_installed === true;
+					addPeerRouteChoices(status);
+					addExitNodeChoices(status);
+				}
+				dashboard?.update(available ? status : null, !available);
 				return status;
 			}).finally(() => {
 				statusRefreshPromise = null;
@@ -1089,7 +1194,7 @@ return view.extend({
 		}
 
 		const refreshOnFocus = () => {
-			if (document.hidden || !document.getElementById('tailscale_account'))
+			if (document.hidden || !dashboard?.node.isConnected)
 				return;
 			refreshTailscaleStatus();
 			refreshAdvertiseRouteChoices();
@@ -1103,6 +1208,8 @@ return view.extend({
 		 * several embedded Tailscale API commands every second on small routers. */
 		poll.add(refreshTailscaleStatus, 5);
 
+		/* The controls keep their LuCI option grouping. Native disclosures replace the tab strip. */
+		s.tabs = null;
 		return m.render().then((node) => {
 			/* The first status read is intentionally bounded so a slow router does
 			 * not block LuCI. Populate choices once the form widget is available;
@@ -1117,7 +1224,22 @@ return view.extend({
 				refreshTailscaleStatus();
 				refreshAdvertiseRouteChoices();
 			}, 0);
-			return E([ E('style', [ tailscaleStatusStyle ]), node ]);
+			dashboard = tailscaleDashboard({
+				peer: configuredPeerRoutes, advertise: configuredAdvertiseRoutes, accept: acceptRoutes
+			}, !m.readonly && !!L.hasViewPermission(), async () => {
+				await statusRefreshPromise;
+				return refreshTailscaleStatus();
+			});
+			if (typeof tailscaleStatus.enabled === 'boolean')
+				dashboard.update(tailscaleStatus);
+			return E('div', { 'class': 'sbp-page sbp-page--tailscale' }, [
+				E('link', { 'rel': 'stylesheet', 'href': L.resource('sbproxy-management.css') }),
+				E('h2', {}, _('Virtual Networking')),
+				dashboard.node,
+				E('section', { 'class': 'sbp-section', 'aria-labelledby': 'tailscale-settings' }, [
+					E('h3', { 'id': 'tailscale-settings', 'tabindex': '-1' }, _('Settings')), node
+				])
+			]);
 		});
 	}
 });

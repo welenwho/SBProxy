@@ -14,10 +14,10 @@ const running = { operation_id: id, operation_state: 'running', operation_stage:
 const success = { operation_id: id, operation_state: 'succeeded', result_code: 0, upgraded: true, package_version: '1.14.0-r2' };
 
 function harness(sequence) {
-  const messages = [], calls = [], results = [];
+  const messages = [], calls = [], statuses = [], stored = new Map();
   let now = 0;
   let controller;
-  const view = Function('rpc', 'view', 'ui', 'dom', 'E', '_', 'window', 'setTimeout', 'Date', source)(
+  const view = Function('rpc', 'view', 'ui', 'sbpUI', 'L', '_', 'window', 'setTimeout', 'Date', source)(
     { declare: ({ method }) => async (...args) => {
       calls.push([method, ...args]);
       assert.equal(method, 'core_operation_status');
@@ -28,65 +28,109 @@ function harness(sequence) {
       return next;
     } },
     { extend: (value) => value },
-    { showModal: () => {}, hideModal: () => {} },
-    { content: (_el, message) => messages.push(message) },
-    (...args) => ({ args }), (s) => s, { crypto: webcrypto },
+    {},
+    { loadStyles() {} },
+    { resolveDefault: (promise, fallback) => promise.catch(() => fallback) },
+    (s) => s, {
+      crypto: webcrypto,
+      sessionStorage: {
+        getItem: (key) => stored.get(key) ?? null,
+        setItem: (key, value) => stored.set(key, value),
+        removeItem: (key) => stored.delete(key)
+      }
+    },
     (fn, delay) => { now += delay; fn(); }, { now: () => now });
   controller = view;
-  view.showSuccess = (...args) => results.push(['success', ...args]);
-  view.showFailure = (...args) => results.push(['failure', ...args]);
-  view.showUnconfirmed = (...args) => results.push(['unknown', ...args]);
-  return { view, messages, calls, results };
+  view.monitorToken = 0;
+  view.operationBusy = true;
+  view.canWrite = true;
+  view.operationSection = { focus() {} };
+  view.renderOperation = (status, message) => {
+    view.operation = status;
+    if (message) messages.push(message);
+    statuses.push(status);
+  };
+  view.readInstalledStatus = async () => ({ code: 0, busy: false });
+  return { view, messages, calls, statuses, stored };
 }
 
-// A brief network interruption is not a failed upgrade.
+// A brief connection interruption preserves the running job and its original ID.
 {
   const h = harness([running, new Error('timeout'), new Error('network'), success]);
-  await h.view.monitorOperation('Upgrade', id);
-  assert.equal(h.results[0][0], 'success');
+  await h.view.monitorOperation(id);
+  assert.equal(h.view.operation, success);
+  assert.equal(h.view.operationBusy, false);
   assert.equal(h.calls.length, 4);
-  assert.ok(h.messages.some((m) => typeof m === 'string' && m.includes('Connection interrupted')));
+  assert.ok(h.messages.some((message) => message.includes('Connection interrupted')));
 }
-// A real backend failure is still shown.
+
+// A terminal failure is reported as returned by the backend.
 {
   const failure = { ...running, operation_state: 'failed', result_code: 1, error_code: 'upgrade_failed' };
   const h = harness([failure]);
-  await h.view.monitorOperation('Upgrade', id);
-  assert.deepEqual(h.results[0], ['failure', 'Upgrade', failure]);
+  await h.view.monitorOperation(id);
+  assert.equal(h.view.operation, failure);
+  assert.equal(h.view.operationBusy, false);
 }
-// Wrong job, missing state, and matching version without health success are uncertain.
+
+// Missing or mismatched results and incomplete success records require confirmation.
 for (const result of [{}, { ...success, operation_id: 'b'.repeat(32) },
   { ...success, operation_state: 'unknown' }, { ...success, result_code: 1 }]) {
   const h = harness([result]);
-  await h.view.monitorOperation('Upgrade', id);
-  assert.equal(h.results[0][0], 'unknown');
+  h.view.operation = running;
+  await h.view.monitorOperation(id);
+  assert.deepEqual(h.view.operation, { ...running, operation_state: 'unknown' });
+  assert.equal(h.view.operationBusy, true);
 }
-// If the acceptance response is lost, only query the original ID; never re-submit.
+
+// A second click while the acceptance response is in flight submits no new job.
+// A lost response polls only the original ID and clears the pending record at completion.
 {
-  let submissions = 0, submittedId;
+  let submissions = 0, submittedId, rejectSubmission;
   const h = harness([() => ({ ...success, operation_id: submittedId })]);
-  await h.view.runOperation('Upgrade', async (target, jobId) => {
+  h.view.operationBusy = false;
+  const submit = (target, jobId) => {
     submissions++;
     assert.equal(target, 'sing-box-1.14.0-r2.apk');
     assert.match(jobId, /^[a-f0-9]{32}$/);
     submittedId = jobId;
-    throw new Error('reply lost');
-  }, 'sing-box-1.14.0-r2.apk');
+    return new Promise((_resolve, reject) => { rejectSubmission = reject; });
+  };
+  const operation = h.view.runOperation(submit, 'sing-box-1.14.0-r2.apk');
+  await h.view.runOperation(submit, 'sing-box-1.14.0-r2.apk');
   assert.equal(submissions, 1);
+  assert.equal(JSON.parse([...h.stored.values()][0]).operation_id, submittedId);
+  rejectSubmission(new Error('reply lost'));
+  await operation;
   assert.equal(h.calls[0][1], submittedId);
-  assert.equal(h.results[0][0], 'success');
+  assert.equal(h.view.operation.operation_state, 'succeeded');
+  assert.equal(h.stored.size, 0);
 }
-// Closing/replacing a monitor cannot let a late response overwrite a newer modal.
+
+// Explicit submission rejection clears the pending record and leaves the action retryable.
+{
+  const h = harness([]);
+  h.view.operationBusy = false;
+  await h.view.runOperation(async () => ({ code: 1, error_code: 'insufficient_storage' }), 'sing-box-1.14.0-r2.apk');
+  assert.equal(h.stored.size, 0);
+  assert.equal(h.view.operationBusy, false);
+  assert.equal(h.view.operation.rejected, true);
+  assert.equal(h.view.operation.error_code, 'insufficient_storage');
+}
+
+// A late response from an abandoned monitor cannot overwrite the current view.
 {
   const h = harness([(view) => { view.monitorToken++; return success; }]);
-  await h.view.monitorOperation('Upgrade', id);
-  assert.equal(h.results.length, 0);
+  await h.view.monitorOperation(id);
+  assert.equal(h.statuses.length, 0);
 }
-// Prolonged disconnection has a bounded foreground wait, not a false failure.
+
+// Prolonged disconnection has a bounded foreground wait and preserves uncertainty.
 {
   const h = harness(Array.from({ length: 900 }, () => new Error('offline')));
-  await h.view.monitorOperation('Upgrade', id);
-  assert.equal(h.results[0][0], 'unknown');
+  h.view.operation = running;
+  await h.view.monitorOperation(id);
+  assert.equal(h.view.operation.operation_state, 'unknown');
   assert.equal(h.calls.length, 900);
 }
-console.log('Core operation UI reconnect, job identity and terminal-result tests passed');
+console.log('Core operation UI reconnect, job identity, duplicate submission and terminal-result tests passed');

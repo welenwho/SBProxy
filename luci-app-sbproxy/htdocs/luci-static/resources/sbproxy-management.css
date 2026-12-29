@@ -1,0 +1,118 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+
+.sbp-page--tailscale,
+.sbp-page--core,
+.modal.sbp-management-modal {
+	overflow-wrap: anywhere;
+}
+
+:is(.sbp-page--tailscale, .sbp-page--core) .sbp-management-list {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+:is(.sbp-page--tailscale, .sbp-page--core) .sbp-management-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: .4rem .75rem;
+	padding: .45rem 0;
+	border-block-start: 1px solid var(--sbp-border);
+}
+
+:is(.sbp-page--tailscale, .sbp-page--core) .sbp-management-row > :first-child {
+	min-width: 0;
+}
+
+.sbp-management-modal .sbp-management-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: .4rem .75rem;
+}
+
+.sbp-management-modal .sbp-management-facts {
+	display: grid;
+	grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+	gap: .3rem 1rem;
+	margin-block: .5rem;
+}
+
+.sbp-management-modal .sbp-management-facts > dd {
+	margin: 0;
+}
+
+.sbp-management-modal .sbp-management-facts > dt,
+.sbp-management-modal summary {
+	font-weight: 600;
+}
+
+.sbp-management-modal summary {
+	cursor: pointer;
+	padding-block: .5rem;
+}
+
+.sbp-page--core .sbp-management-select,
+.sbp-page--tailscale .cbi-value-field select {
+	max-width: 100%;
+	min-width: 0;
+}
+
+.sbp-page--core .sbp-management-message:not(:empty) {
+	margin-block: .4rem;
+}
+
+.sbp-page--tailscale .sbp-management-table {
+	overflow-x: auto;
+}
+
+.sbp-page--tailscale .sbp-management-table > .table {
+	margin: 0;
+	width: 100%;
+}
+
+.sbp-page--tailscale .sbp-management-table .table .tr > .th {
+	position: static;
+}
+
+.sbp-management-modal pre {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.sbp-page--tailscale [hidden],
+.sbp-page--core [hidden],
+.sbp-management-modal [hidden] {
+	display: none !important;
+}
+
+.sbp-management-modal :is(button, summary):focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+	.sbp-management-modal .sbp-management-facts {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: .2rem;
+	}
+
+	.sbp-management-modal .sbp-management-facts > dd {
+		margin-block-end: .3rem;
+	}
+
+	.sbp-management-modal .sbp-management-actions .btn,
+	.sbp-management-modal summary {
+		min-height: 44px;
+		box-sizing: border-box;
+	}
+
+	.sbp-page--tailscale .sbp-actions a.btn {
+		display: inline-flex;
+		align-items: center;
+		box-sizing: border-box;
+	}
+}
