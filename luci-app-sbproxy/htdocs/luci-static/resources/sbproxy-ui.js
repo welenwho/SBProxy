@@ -6,7 +6,8 @@
 const styles = {
 	'sbproxy-ui': 3,
 	'sbproxy-management': 1,
-	'sbproxy/settings': 1
+	'sbproxy/settings': 1,
+	'view/sbproxy/node': 1
 };
 
 return baseclass.extend({
@@ -16,7 +17,7 @@ return baseclass.extend({
 		const release = L.env.nodespec?.action?.path?.match(/-(\d[\w-]*-r\d+)$/)?.[1];
 		const version = release || L.env.resource_version;
 		for (const name of ['sbproxy-ui', ...extra]) {
-			const id = name.replace('/', '-') + '-styles';
+			const id = name.replace(/\//g, '-') + '-styles';
 			if (document.getElementById(id))
 				continue;
 

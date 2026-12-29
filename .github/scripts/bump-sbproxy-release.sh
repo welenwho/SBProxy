@@ -8,7 +8,7 @@ PACKAGE_ROOT="$REPO_ROOT/luci-app-sbproxy"
 MAKEFILE="$PACKAGE_ROOT/Makefile"
 MENU="$PACKAGE_ROOT/root/usr/share/luci/menu.d/luci-app-sbproxy.json"
 VIEW_DIR="$PACKAGE_ROOT/htdocs/luci-static/resources/view/sbproxy"
-VIEWS=(client tailscale core status node)
+VIEWS=(client tailscale node server core status)
 
 make_value() {
 	sed -n "s/^$1:=//p" "$MAKEFILE" | head -n1

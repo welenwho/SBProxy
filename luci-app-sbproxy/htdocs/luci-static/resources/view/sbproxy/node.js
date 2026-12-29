@@ -1468,7 +1468,6 @@ const callWriteAccess = rpc.declare({
 const MANUAL_SOURCE = 'manual';
 const NODE_PAGE_SIZE = 50;
 const SOURCE_SESSION_KEY = 'sbproxy.node.source';
-const NODE_STYLE = 'view/sbproxy/node.css';
 const UPDATE_TICKET_KEY = 'sbproxy.node.updateTicket';
 
 function getNodeSources(urls, nodes) {
@@ -2538,12 +2537,7 @@ return view.extend({
 	},
 
 	render([config, features, writable, changes]) {
-		sbpUI.loadStyles();
-		if (!document.querySelector('link[data-sbp-node-style]')) {
-			const version = L.env.nodespec?.action?.path?.match(/-(\d[\w-]*-r\d+)$/)?.[1] || L.env.resource_version;
-			document.head.appendChild(E('link', { rel: 'stylesheet',
-				href: L.resource(NODE_STYLE) + (version ? '?v=' + encodeURIComponent(version) : ''), 'data-sbp-node-style': '' }));
-		}
+		sbpUI.loadStyles('view/sbproxy/node');
 		this.page = new NodePage(config, features, !writable || L.hasViewPermission() === false,
 			changes ? !!changes[config]?.length : null);
 		return this.page.render();

@@ -22,7 +22,7 @@ cp -p "$PACKAGE_ROOT/Makefile" "$TEST_ROOT/luci-app-sbproxy/Makefile"
 cp -p "$PACKAGE_ROOT/root/usr/share/luci/menu.d/luci-app-sbproxy.json" \
 	"$TEST_ROOT/luci-app-sbproxy/root/usr/share/luci/menu.d/luci-app-sbproxy.json"
 views=htdocs/luci-static/resources/view/sbproxy
-for view in client tailscale core status node; do
+for view in client tailscale node server core status; do
 	cp -p "$PACKAGE_ROOT/$views/$view.js" "$TEST_ROOT/luci-app-sbproxy/$views/"
 	cp -P "$PACKAGE_ROOT/$views/$view-${old_cache_key}.js" "$TEST_ROOT/luci-app-sbproxy/$views/"
 done
@@ -31,7 +31,7 @@ REPO_ROOT="$TEST_ROOT" "$BUMP_SCRIPT"
 
 test "$(sed -n 's/^PKG_VERSION:=//p' "$TEST_ROOT/luci-app-sbproxy/Makefile")" = "$version"
 test "$(sed -n 's/^PKG_RELEASE:=//p' "$TEST_ROOT/luci-app-sbproxy/Makefile")" = "$new_release"
-for view in client tailscale core status node; do
+for view in client tailscale node server core status; do
 	old_view="$TEST_ROOT/luci-app-sbproxy/$views/$view-${old_cache_key}.js"
 	test ! -e "$old_view" && test ! -L "$old_view"
 	test "$(readlink "$TEST_ROOT/luci-app-sbproxy/$views/$view-${new_cache_key}.js")" = "$view.js"
@@ -61,7 +61,7 @@ minor_key="$(printf '%s\n' "$minor_version" | tr . -)-r1"
 REPO_ROOT="$TEST_ROOT" "$BUMP_SCRIPT" minor
 test "$(sed -n 's/^PKG_VERSION:=//p' "$TEST_ROOT/luci-app-sbproxy/Makefile")" = "$minor_version"
 test "$(sed -n 's/^PKG_RELEASE:=//p' "$TEST_ROOT/luci-app-sbproxy/Makefile")" = 1
-for view in client tailscale core status node; do
+for view in client tailscale node server core status; do
 	test "$(readlink "$TEST_ROOT/luci-app-sbproxy/$views/$view-${minor_key}.js")" = "$view.js"
 	grep -Fq "\"path\": \"sbproxy/$view-${minor_key}\"" \
 		"$TEST_ROOT/luci-app-sbproxy/root/usr/share/luci/menu.d/luci-app-sbproxy.json"
