@@ -170,9 +170,9 @@ msgstr "新增 DNS 规则"
 msgid "Add a DNS server"
 msgstr "新增 DNS 服务器"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1807
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2405
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2423
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1845
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2468
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2486
 msgid "Add a node"
 msgstr "新增节点"
 
@@ -210,8 +210,8 @@ msgstr "额外端口"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1319
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:609
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1794
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2362
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1832
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2425
 msgid "Address"
 msgstr "地址"
 
@@ -284,7 +284,7 @@ msgid "Allow dashboard from Tailscale"
 msgstr "允许从 Tailscale 访问面板"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1264
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1711
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1749
 msgid "Allow insecure"
 msgstr "允许不安全连接"
 
@@ -292,7 +292,7 @@ msgstr "允许不安全连接"
 msgid "Allow insecure connection at TLS client."
 msgstr "允许 TLS 客户端侧的不安全连接。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1712
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1750
 msgid ""
 "Allow insecure connection by default when adding nodes from subscriptions."
 msgstr "从订阅添加节点时，默认允许不安全连接。"
@@ -323,8 +323,8 @@ msgstr "备用 TLS 端口"
 msgid "An IPv4 or IPv6 default route exists in the main table."
 msgstr "主路由表中存在 IPv4 或 IPv6 默认路由。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2281
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2303
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2344
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2366
 msgid "An error occurred during updating subscriptions: %s."
 msgstr "更新订阅时发生错误：%s。"
 
@@ -415,11 +415,11 @@ msgstr "认证类型"
 msgid "Authorize DERP clients through the embedded Tailscale endpoint."
 msgstr "通过内置 Tailscale 端点验证 DERP 客户端。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1661
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1699
 msgid "Auto update"
 msgstr "自动更新"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1662
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1700
 msgid "Auto update subscriptions and resources."
 msgstr "自动更新订阅和资源。"
 
@@ -477,7 +477,7 @@ msgstr "绑定出站流量至指定端口。留空自动检测。"
 msgid "BitTorrent"
 msgstr "BitTorrent"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1696
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1734
 msgid "Blacklist mode"
 msgstr "黑名单模式"
 
@@ -508,7 +508,7 @@ msgid "Bypass CN traffic"
 msgstr "绕过中国流量"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:295
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1888
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1926
 msgid "Bypass mainland China"
 msgstr "大陆白名单"
 
@@ -527,7 +527,7 @@ msgstr "CUBIC"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:329
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:417
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:533
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2318
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2381
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:282
 msgid "Cancel"
 msgstr "取消"
@@ -636,7 +636,7 @@ msgid "Client version"
 msgstr "客户端版本"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:326
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2318
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2381
 msgid "Close"
 msgstr "关闭"
 
@@ -695,7 +695,7 @@ msgstr "通断"
 msgid "Conservative"
 msgstr "保守"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2424
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2487
 msgid "Continue"
 msgstr "继续"
 
@@ -717,11 +717,11 @@ msgid ""
 "be counted."
 msgstr "计数仅包含经过 nftables 的数据包，硬件加速的数据包可能不计入。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1665
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1703
 msgid "Cron expression"
 msgstr "定时任务表达式"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1669
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1707
 msgid "Cron expression online generator"
 msgstr "cron表达式在线生成"
 
@@ -730,7 +730,7 @@ msgid "Current version: %s"
 msgstr "当前版本：%s"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:296
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1887
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1925
 msgid "Custom routing"
 msgstr "自定义路由"
 
@@ -956,7 +956,7 @@ msgstr "默认出站 DNS"
 msgid "Default outbound for connections not matched by any routing rules."
 msgstr "用于未被任何路由规则匹配的连接的默认出站。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1718
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1756
 msgid "Default packet encoding"
 msgstr "默认包封装格式"
 
@@ -1018,7 +1018,7 @@ msgstr "不接管的设备接口（可多选）"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1831
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1845
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:589
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2524
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2587
 msgid "Direct"
 msgstr "直连"
 
@@ -1044,7 +1044,7 @@ msgstr "直连 MAC 地址"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:742
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:755
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1339
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1695
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1733
 msgid "Disable"
 msgstr "禁用"
 
@@ -1247,7 +1247,7 @@ msgstr "丢弃数据包"
 msgid "Drop requests"
 msgstr "丢弃请求"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1702
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1740
 msgid ""
 "Drop/keep nodes that contain the specific keywords. <a target=\"_blank\" "
 "href=\"https://www.toolbox365.cn/tools/regex/\">Regex</a> is supported."
@@ -1255,7 +1255,7 @@ msgstr ""
 "丢弃/保留包含指定关键词的节点。支持<a target=\"_blank\" href=\"https://"
 "www.toolbox365.cn/tools/regex/\">正则表达式</a>。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1694
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1732
 msgid "Drop/keep specific nodes from subscriptions."
 msgstr "从订阅中丢弃/保留指定节点。"
 
@@ -1314,104 +1314,104 @@ msgstr "前置数据默认发送在路径而不是标头中。"
 msgid "Edit Nodes"
 msgstr "编辑节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1975
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2013
 msgid "%d matching nodes"
 msgstr "匹配到 %d 个节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1984
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2022
 msgid "%d–%d of %d"
 msgstr "第 %d–%d 条，共 %d 条"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2054
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2092
 msgid "%s: %d of %d tests returned a delay."
 msgstr "%s：%d / %d 个节点返回延迟。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2055
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2093
 msgid "%s: %d tests completed."
 msgstr "%s：已测完 %d 个节点。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1747
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1785
 msgid "A subscription update is already running."
 msgstr "已有订阅更新正在进行。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1896
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1934
 msgid "Active node unavailable"
 msgstr "暂无可识别的运行节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1644
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1648
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2127
 msgid "Add the pending list entry with + or clear the input before saving."
 msgstr "保存前请点「+」添加当前内容，或清空输入。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2120
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2172
 msgid "Advanced settings"
 msgstr "高级设置"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2092
 msgid "Apply pending SBProxy changes before updating subscriptions."
 msgstr "更新订阅前请先应用待生效的 SBProxy 更改。"
 
-#: htdocs/luci-static/resources/view/sbproxy/node.js
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2131
 msgid "SBProxy changes are saved. Use “Save & Apply” below before updating."
 msgstr "SBProxy 更改已保存，等待应用。请先点击页底「保存并应用」，再更新订阅。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1895
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1933
 msgid "Automatic selection is saved."
 msgstr "已保留自动选择设置"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1896
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1934
 msgid "Automatically selected node"
 msgstr "运行时自动选择"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2105
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2145
 msgid "Back to nodes"
 msgstr "返回节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2174
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2465
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2235
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2528
 msgid "Changes saved. Apply them to take effect."
 msgstr "更改已保存，应用后生效。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2097
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2136
 msgid "Check subscription update"
 msgstr "查看更新状态"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2072
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2110
 msgid "Configuration operation in progress"
 msgstr "正在处理配置"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1900
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1938
 msgid "Configured main node"
 msgstr "已配置主节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1901
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1939
 msgid "Configured node is unavailable"
 msgstr "已配置的节点不可用"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1790
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1828
 msgid "Configured order"
 msgstr "配置顺序"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2297
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2360
 msgid "Could not reload the node list. Reload the page to continue."
 msgstr "无法重新读取节点列表。请刷新页面后继续。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2091
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2130
 msgid "Could not verify pending changes. Reload before updating subscriptions."
 msgstr "无法检查待应用更改，请刷新页面再更新订阅。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2405
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2468
 msgid "Edit node: %s"
 msgstr "编辑节点：%s"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2483
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2546
 msgid "Enter a position from 1 to %d."
 msgstr "请输入 1 到 %d 的位置。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1918
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1956
 msgid "Locate node"
 msgstr "定位节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1896
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1934
 msgid "Looking up the active node…"
 msgstr "正在读取运行节点…"
 
@@ -1419,117 +1419,117 @@ msgstr "正在读取运行节点…"
 msgid "Manual nodes"
 msgstr "手动节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1791
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1829
 msgid "Name (ascending)"
 msgstr "名称升序"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1792
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1830
 msgid "Name (descending)"
 msgstr "名称降序"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1985
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2023
 msgid "Next page"
 msgstr "下一页"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1901
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1939
 msgid "No main node selected"
 msgstr "尚未选择主节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1974
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2012
 msgid "No matching nodes"
 msgstr "没有匹配的节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1974
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2012
 msgid "No nodes in this source"
 msgstr "此来源暂无节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2072
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2110
 msgid "No nodes to test"
 msgstr "没有可测节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2506
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2569
 msgid "Node groups and routing rules that use these nodes may be affected. Changes take effect when applied."
 msgstr "引用这些节点的节点组和路由规则可能受影响。更改在应用后生效。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2188
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2398
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2488
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2249
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2461
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2551
 msgid "Node no longer exists"
 msgstr "节点已不存在"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1777
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2360
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1815
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2423
 msgid "Node source"
 msgstr "节点来源"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2440
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2503
 msgid "Paste one share link per line."
 msgstr "每行粘贴一条分享链接。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2477
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2540
 msgid "Position in this source (1–%d)"
 msgstr "在当前来源中的位置（1–%d）"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2057
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2095
 msgid "Preparing tests for %s…"
 msgstr "正在准备测速：%s…"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1983
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2021
 msgid "Previous page"
 msgstr "上一页"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2503
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2566
 msgid "Remove %d nodes from all subscriptions?"
 msgstr "移除所有订阅的 %d 个节点？"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2503
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2566
 msgid "Remove %s?"
 msgstr "移除 %s？"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2379
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2508
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2442
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2571
 msgid "Remove node"
 msgstr "移除节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1826
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2508
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1864
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2571
 msgid "Remove subscription nodes"
 msgstr "移除订阅节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1827
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1865
 msgid "Removes nodes from all subscriptions. Subscription URLs and manual nodes are kept."
 msgstr "移除来自所有订阅的节点，保留订阅地址和手动节点。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2373
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2479
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2436
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2542
 msgid "Reorder node"
 msgstr "调整节点顺序"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1891
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1929
 msgid "Routing rules choose the outbound node."
 msgstr "由路由规则决定出站节点。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2086
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2123
 msgid "Save or reset subscription settings before switching nodes."
 msgstr "切换节点前请保存或重置订阅设置。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1780
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1818
 msgid "Search node names"
 msgstr "搜索节点名称"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2030
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2068
 msgid "Selected"
 msgstr "已选定"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2023
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2061
 msgid "Set %s as main node"
 msgstr "将 %s 设为主节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2438
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2501
 msgid "Share links"
 msgstr "分享链接"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1789
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1827
 msgid "Sort nodes"
 msgstr "节点排序"
 
@@ -1537,80 +1537,79 @@ msgstr "节点排序"
 msgid "Subscription"
 msgstr "订阅"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2504
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2567
 msgid "Subscription URLs and manual nodes are kept."
 msgstr "订阅地址和手动节点会保留。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1774
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2104
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2105
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1812
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2144
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2145
 msgid "Subscription settings"
 msgstr "订阅管理"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2022
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2060
 msgid "Switch node"
 msgstr "切换"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1742
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1780
 msgid "Subscription update status timed out. The job may still be running."
 msgstr "查询订阅更新状态超时，任务可能仍在运行。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2282
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2345
 msgid "Subscriptions updated."
 msgstr "订阅已更新。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2070
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2108
 msgid "Test %d matches"
 msgstr "测试 %d 个匹配节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2020
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2058
 msgid "Test %s"
 msgstr "测试 %s"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2003
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2041
 msgid "Test failed"
 msgstr "测试失败"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2056
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2094
 msgid "Testing %s: %d of %d completed, up to %d per batch."
 msgstr "正在测试 %s：已完成 %d / %d，每批最多 %d 个。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2505
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2568
 msgid "The configured main node will change to an available node or be cleared."
 msgstr "已配置的主节点将切换到可用节点或被清空。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2090
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2129
 msgid "The subscription update is still being tracked. Check its status before starting another."
 msgstr "还有待确认的订阅更新。请先检查其状态。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2505
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2568
 msgid "This clears the configured main node."
 msgstr "移除后将清空已配置的主节点。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2364
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2421
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2427
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2484
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:218
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:219
 msgid "UCI identifier"
 msgstr "UCI 标识符"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2089
 msgid "Unsaved changes. Save and apply settings before updating subscriptions."
 msgstr "设置已修改，请保存并应用后再更新订阅。"
 
-#: htdocs/luci-static/resources/view/sbproxy/node.js
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2128
 msgid "Subscription settings have changed. Use “Save & Apply” below before updating."
 msgstr "订阅设置有未保存的更改。请先点击页底「保存并应用」，再更新订阅。"
 
-#: htdocs/luci-static/resources/view/sbproxy/node.js
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2126
 msgid "Subscription settings are read-only."
 msgstr "订阅设置为只读。"
 
-#: htdocs/luci-static/resources/view/sbproxy/node.js
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2167
 msgid "Add subscription URL"
 msgstr "添加订阅地址"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2275
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2338
 msgid "Updating subscriptions…"
 msgstr "正在更新订阅…"
 
@@ -1618,7 +1617,7 @@ msgstr "正在更新订阅…"
 msgid "Waiting to test"
 msgstr "等待测试"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2093
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2132
 msgid "Wait for node testing to finish before updating subscriptions."
 msgstr "请在节点测速结束后更新订阅。"
 
@@ -1846,11 +1845,11 @@ msgstr "正在使用的出口节点"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:671
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:680
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1360
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1685
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1687
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2186
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2419
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2426
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1723
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1725
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2247
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2482
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2489
 msgid "Expecting: %s"
 msgstr "请输入：%s"
 
@@ -1906,11 +1905,11 @@ msgstr "地址族"
 msgid "Fatal"
 msgstr "致命"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1701
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1739
 msgid "Filter keywords"
 msgstr "过滤关键词"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1693
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1731
 msgid "Filter nodes"
 msgstr "过滤节点"
 
@@ -2003,7 +2002,7 @@ msgid "GitHub"
 msgstr "GitHub"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:297
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1888
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1926
 msgid "Global"
 msgstr "全局"
 
@@ -2281,12 +2280,12 @@ msgstr "如果你拥有根证书，使用此选项而不是允许不安全连接
 msgid "Ignore client bandwidth"
 msgstr "忽略客户端带宽"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2443
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2506
 msgid "Import"
 msgstr "导入"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1808
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2442
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1846
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2505
 msgid "Import share links"
 msgstr "导入分享链接"
 
@@ -2427,7 +2426,7 @@ msgid "Invalid node"
 msgstr "无效节点"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:547
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1734
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1772
 msgid "Invalid response"
 msgstr "无效响应"
 
@@ -2512,8 +2511,8 @@ msgid "Last update: %s — %s"
 msgstr "最近任务：%s — %s"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:330
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1796
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2361
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1834
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2424
 msgid "Latency"
 msgstr "延迟"
 
@@ -2925,7 +2924,7 @@ msgid "Minimum streams"
 msgstr "最小流数量"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:118
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1666
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1704
 msgid ""
 "Minutes (0-59), hours (0-23), days (1-31), months (1-12), weekdays (0-6)."
 msgstr "分（0-59）、时（0-23）、日（1-31）、月（1-12）、周（0-6）。"
@@ -3053,14 +3052,14 @@ msgstr "未收到代理探测结果。"
 msgid "No routes installed in table 52."
 msgstr "table 52 中没有已安装的路由。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2094
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2133
 msgid "No subscription available"
 msgstr "无可用订阅"
 
 msgid "No subscription node"
 msgstr "无订阅节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2451
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2514
 msgid "No valid share link found."
 msgstr "找不到有效分享链接。"
 
@@ -3075,12 +3074,12 @@ msgstr "节点概览"
 #: luci-app-sbproxy/root/usr/share/luci/menu.d/luci-app-sbproxy.json:30
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:325
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:330
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1773
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2104
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1811
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2144
 msgid "Node Settings"
 msgstr "节点设置"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1805
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1843
 msgid "Nodes"
 msgstr "节点"
 
@@ -3094,7 +3093,7 @@ msgstr "节点"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:959
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:997
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1109
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1719
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1757
 msgid "None"
 msgstr "无"
 
@@ -3414,8 +3413,8 @@ msgstr "策略说明"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1333
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1733
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:614
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1795
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2363
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1833
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2426
 msgid "Port"
 msgstr "端口"
 
@@ -3547,7 +3546,7 @@ msgid "Proxy MAC addresses"
 msgstr "代理 MAC 地址"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:277
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1887
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1925
 msgid "Proxy disabled"
 msgstr "代理已关闭"
 
@@ -3692,7 +3691,7 @@ msgstr "远程"
 msgid "Remove %s nodes"
 msgstr "移除 %s 个节点"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1820
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1858
 msgid "Remove all nodes from subscriptions"
 msgstr "移除所有订阅节点"
 
@@ -4091,7 +4090,7 @@ msgstr "已跳过"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:359
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:840
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1894
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1932
 msgid "Smart node selection"
 msgstr "智能选节点"
 
@@ -4119,7 +4118,7 @@ msgid ""
 msgstr ""
 "每个 sing-box 进程的软内存上限（MiB）。保护机制会在达到此上限前开始工作。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1750
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1788
 msgid "Some Mihomo proxy entries could not be read. Existing nodes from affected subscriptions were kept. See the SBProxy log for details."
 msgstr "部分 Mihomo 节点条目无法读取。受影响订阅的已有节点已保留，请查看 SBProxy 日志了解详情。"
 
@@ -4247,7 +4246,8 @@ msgstr "字符串"
 msgid "Sub (%s)"
 msgstr "订阅（%s）"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1679
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1717
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2161
 msgid "Subscription URLs"
 msgstr "订阅地址"
 
@@ -4259,7 +4259,7 @@ msgstr "订阅"
 msgid "Success"
 msgstr "成功"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2464
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2527
 msgid "Successfully imported %s nodes of total %s."
 msgstr "成功导入 %s 个节点，共 %s 个。"
 
@@ -4267,7 +4267,7 @@ msgstr "成功导入 %s 个节点，共 %s 个。"
 msgid "Successfully updated."
 msgstr "更新成功。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1680
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1718
 msgid ""
 "Support Hysteria, Shadowsocks, Trojan, v2rayN (VMess), and XTLS (VLESS) "
 "online configuration delivery standard."
@@ -4479,7 +4479,7 @@ msgstr "让客户端使用 BBR 流控算法。"
 msgid "Tencent Public DNS (DoH)"
 msgstr "腾讯 公共DNS (DoH)"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2017
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2055
 msgid "Test"
 msgstr "测试"
 
@@ -4495,8 +4495,8 @@ msgstr "测试 URL"
 msgid "Test all"
 msgstr "全部测试"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1798
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2070
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1836
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2108
 msgid "Test current list"
 msgstr "测试当前列表"
 
@@ -4514,7 +4514,7 @@ msgid "Test tolerance"
 msgstr "测试容差"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:563
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2072
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2110
 msgid "Testing"
 msgstr "测试中"
 
@@ -4896,7 +4896,7 @@ msgid "This firmware cannot start an isolated update worker."
 msgstr "当前固件无法启动独立的升级任务。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1267
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1714
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1752
 msgid ""
 "This is <strong>DANGEROUS</strong>, your traffic is almost like "
 "<strong>PLAIN TEXT</strong>! Use at your own risk!"
@@ -4966,8 +4966,8 @@ msgstr "Trojan"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1307
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1783
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:588
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1793
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2359
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1831
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2422
 msgid "Type"
 msgstr "类型"
 
@@ -5019,7 +5019,7 @@ msgstr "网址"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:314
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:766
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1894
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1932
 msgid "URLTest"
 msgstr "URLTest"
 
@@ -5154,8 +5154,8 @@ msgstr "底层接口"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:227
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:285
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:361
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1889
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2528
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1927
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2591
 msgid "Unknown"
 msgstr "未知"
 
@@ -5180,7 +5180,7 @@ msgstr "不支持的指纹！"
 msgid "Update"
 msgstr "升级"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2097
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2137
 msgid "Update %s subscriptions"
 msgstr "更新 %s 个订阅"
 
@@ -5207,8 +5207,8 @@ msgstr "更新间隔"
 msgid "Update interval of rule set."
 msgstr "规则集更新间隔。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1818
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2097
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1856
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2137
 msgid "Update nodes from subscriptions"
 msgstr "从订阅更新节点"
 
@@ -5216,11 +5216,11 @@ msgstr "从订阅更新节点"
 msgid "Update progress"
 msgstr "升级进度"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1676
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1714
 msgid "Update resources and subscriptions via proxy."
 msgstr "通过代理更新资源和订阅。"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1675
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1713
 msgid "Update via proxy"
 msgstr "使用代理更新"
 
@@ -5314,7 +5314,7 @@ msgstr "用于验证返回证书上的主机名。"
 msgid "User"
 msgstr "用户"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1706
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1744
 msgid "User-Agent"
 msgstr "用户代理"
 
@@ -5430,7 +5430,7 @@ msgstr "网站"
 msgid "When the selected node is unavailable"
 msgstr "所选节点不可用时"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1697
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1735
 msgid "Whitelist mode"
 msgstr "白名单模式"
 
@@ -5463,7 +5463,7 @@ msgid "WireGuard requires base64-encoded private keys."
 msgstr "WireGuard 要求 base64 编码的私钥。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1111
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1721
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1759
 msgid "XUDP (Xray-core)"
 msgstr "XUDP (Xray-core)"
 
@@ -5516,7 +5516,7 @@ msgstr "主动连接 UDP"
 msgid "dnsmasq forwarding configuration"
 msgstr "dnsmasq 转发配置"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1748
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1786
 msgid "exit code %d"
 msgstr "退出代码 %d"
 
@@ -5557,7 +5557,7 @@ msgid "offline or unavailable"
 msgstr "离线或不可用"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1110
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1720
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1758
 msgid "packet addr (v2ray-core v5+)"
 msgstr "packet addr (v2ray-core v5+)"
 
@@ -5606,9 +5606,9 @@ msgstr ""
 "uTLS 是 \"crypto/tls\" 的一个分支，拥有抵抗 ClientHello 指纹识别的能力。"
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy.js:352
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2186
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2419
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2426
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2247
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2482
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2489
 msgid "unique UCI identifier"
 msgstr "唯一 UCI 标识符"
 
@@ -5646,8 +5646,8 @@ msgstr "有效 DNS 服务器地址"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:865
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1811
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1814
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1685
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1687
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1723
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1725
 msgid "valid URL"
 msgstr "有效网址"
 
@@ -5834,8 +5834,8 @@ msgstr "请查看 Tailscale 网络诊断。"
 msgid "Current version unknown"
 msgstr "当前版本未知"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2376
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2510
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2439
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2573
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:279
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:290
 msgid "Delete"
@@ -5978,19 +5978,18 @@ msgstr "网络与协议"
 msgid "Edit server"
 msgstr "编辑服务器"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2371
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2434
 msgid "Edit"
 msgstr "编辑"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2406
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2480
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2469
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2543
 msgid "Save"
 msgstr "保存"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1819
 msgid "Save & Apply"
 msgstr "保存并应用"
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2022
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2060
 msgid "Select"
 msgstr "选择"

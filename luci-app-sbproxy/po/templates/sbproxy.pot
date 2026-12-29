@@ -154,9 +154,9 @@ msgstr ""
 msgid "Add a DNS server"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1807
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2405
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2423
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1845
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2468
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2486
 msgid "Add a node"
 msgstr ""
 
@@ -194,8 +194,8 @@ msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1319
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:609
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1794
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2362
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1832
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2425
 msgid "Address"
 msgstr ""
 
@@ -266,7 +266,7 @@ msgid "Allow dashboard from Tailscale"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1264
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1711
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1749
 msgid "Allow insecure"
 msgstr ""
 
@@ -274,7 +274,7 @@ msgstr ""
 msgid "Allow insecure connection at TLS client."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1712
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1750
 msgid ""
 "Allow insecure connection by default when adding nodes from subscriptions."
 msgstr ""
@@ -305,8 +305,8 @@ msgstr ""
 msgid "An IPv4 or IPv6 default route exists in the main table."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2281
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2303
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2344
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2366
 msgid "An error occurred during updating subscriptions: %s."
 msgstr ""
 
@@ -395,11 +395,11 @@ msgstr ""
 msgid "Authorize DERP clients through the embedded Tailscale endpoint."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1661
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1699
 msgid "Auto update"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1662
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1700
 msgid "Auto update subscriptions and resources."
 msgstr ""
 
@@ -457,7 +457,7 @@ msgstr ""
 msgid "BitTorrent"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1696
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1734
 msgid "Blacklist mode"
 msgstr ""
 
@@ -488,7 +488,7 @@ msgid "Bypass CN traffic"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:295
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1888
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1926
 msgid "Bypass mainland China"
 msgstr ""
 
@@ -507,7 +507,7 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:329
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:417
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:533
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2318
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2381
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:282
 msgid "Cancel"
 msgstr ""
@@ -614,7 +614,7 @@ msgid "Client version"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/tailscale.js:326
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2318
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2381
 msgid "Close"
 msgstr ""
 
@@ -673,7 +673,7 @@ msgstr ""
 msgid "Conservative"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2424
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2487
 msgid "Continue"
 msgstr ""
 
@@ -695,11 +695,11 @@ msgid ""
 "be counted."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1665
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1703
 msgid "Cron expression"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1669
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1707
 msgid "Cron expression online generator"
 msgstr ""
 
@@ -708,7 +708,7 @@ msgid "Current version: %s"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:296
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1887
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1925
 msgid "Custom routing"
 msgstr ""
 
@@ -934,7 +934,7 @@ msgstr ""
 msgid "Default outbound for connections not matched by any routing rules."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1718
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1756
 msgid "Default packet encoding"
 msgstr ""
 
@@ -991,7 +991,7 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1831
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1845
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:589
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2524
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2587
 msgid "Direct"
 msgstr ""
 
@@ -1017,7 +1017,7 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:742
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:755
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1339
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1695
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1733
 msgid "Disable"
 msgstr ""
 
@@ -1214,13 +1214,13 @@ msgstr ""
 msgid "Drop requests"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1702
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1740
 msgid ""
 "Drop/keep nodes that contain the specific keywords. <a target=\"_blank\" "
 "href=\"https://www.toolbox365.cn/tools/regex/\">Regex</a> is supported."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1694
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1732
 msgid "Drop/keep specific nodes from subscriptions."
 msgstr ""
 
@@ -1492,11 +1492,11 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/server.js:671
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:680
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1360
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1685
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1687
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2186
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2419
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2426
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1723
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1725
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2247
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2482
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2489
 msgid "Expecting: %s"
 msgstr ""
 
@@ -1552,11 +1552,11 @@ msgstr ""
 msgid "Fatal"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1701
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1739
 msgid "Filter keywords"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1693
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1731
 msgid "Filter nodes"
 msgstr ""
 
@@ -1647,7 +1647,7 @@ msgid "GitHub"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:297
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1888
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1926
 msgid "Global"
 msgstr ""
 
@@ -1921,12 +1921,12 @@ msgstr ""
 msgid "Ignore client bandwidth"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2443
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2506
 msgid "Import"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1808
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2442
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1846
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2505
 msgid "Import share links"
 msgstr ""
 
@@ -2067,7 +2067,7 @@ msgid "Invalid node"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:547
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1734
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1772
 msgid "Invalid response"
 msgstr ""
 
@@ -2150,8 +2150,8 @@ msgid "Last update: %s — %s"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:330
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1796
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2361
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1834
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2424
 msgid "Latency"
 msgstr ""
 
@@ -2555,7 +2555,7 @@ msgid "Minimum streams"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:118
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1666
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1704
 msgid ""
 "Minutes (0-59), hours (0-23), days (1-31), months (1-12), weekdays (0-6)."
 msgstr ""
@@ -2681,14 +2681,14 @@ msgstr ""
 msgid "No routes installed in table 52."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2094
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2133
 msgid "No subscription available"
 msgstr ""
 
 msgid "No subscription node"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2451
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2514
 msgid "No valid share link found."
 msgstr ""
 
@@ -2703,12 +2703,12 @@ msgstr ""
 #: luci-app-sbproxy/root/usr/share/luci/menu.d/luci-app-sbproxy.json:30
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:325
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:330
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1773
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2104
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1811
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2144
 msgid "Node Settings"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1805
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1843
 msgid "Nodes"
 msgstr ""
 
@@ -2722,7 +2722,7 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:959
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:997
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1109
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1719
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1757
 msgid "None"
 msgstr ""
 
@@ -3038,8 +3038,8 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1333
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1733
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:614
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1795
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2363
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1833
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2426
 msgid "Port"
 msgstr ""
 
@@ -3171,7 +3171,7 @@ msgid "Proxy MAC addresses"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:277
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1887
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1925
 msgid "Proxy disabled"
 msgstr ""
 
@@ -3316,7 +3316,7 @@ msgstr ""
 msgid "Remove %s nodes"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1820
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1858
 msgid "Remove all nodes from subscriptions"
 msgstr ""
 
@@ -3698,7 +3698,7 @@ msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:359
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:840
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1894
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1932
 msgid "Smart node selection"
 msgstr ""
 
@@ -3723,7 +3723,7 @@ msgid ""
 "this limit is reached."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1750
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1788
 msgid "Some Mihomo proxy entries could not be read. Existing nodes from affected subscriptions were kept. See the SBProxy log for details."
 msgstr ""
 
@@ -3844,7 +3844,8 @@ msgstr ""
 msgid "Sub (%s)"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1679
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1717
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2161
 msgid "Subscription URLs"
 msgstr ""
 
@@ -3856,7 +3857,7 @@ msgstr ""
 msgid "Success"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2464
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2527
 msgid "Successfully imported %s nodes of total %s."
 msgstr ""
 
@@ -3864,7 +3865,7 @@ msgstr ""
 msgid "Successfully updated."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1680
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1718
 msgid ""
 "Support Hysteria, Shadowsocks, Trojan, v2rayN (VMess), and XTLS (VLESS) "
 "online configuration delivery standard."
@@ -4074,7 +4075,7 @@ msgstr ""
 msgid "Tencent Public DNS (DoH)"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2017
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2055
 msgid "Test"
 msgstr ""
 
@@ -4090,8 +4091,8 @@ msgstr ""
 msgid "Test all"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1798
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2070
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1836
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2108
 msgid "Test current list"
 msgstr ""
 
@@ -4109,7 +4110,7 @@ msgid "Test tolerance"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:563
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2072
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2110
 msgid "Testing"
 msgstr ""
 
@@ -4470,7 +4471,7 @@ msgid "This firmware cannot start an isolated update worker."
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1267
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1714
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1752
 msgid ""
 "This is <strong>DANGEROUS</strong>, your traffic is almost like "
 "<strong>PLAIN TEXT</strong>! Use at your own risk!"
@@ -4534,8 +4535,8 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1307
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1783
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:588
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1793
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2359
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1831
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2422
 msgid "Type"
 msgstr ""
 
@@ -4587,7 +4588,7 @@ msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:314
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:766
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1894
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1932
 msgid "URLTest"
 msgstr ""
 
@@ -4720,8 +4721,8 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:227
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:285
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/status.js:361
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1889
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2528
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1927
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2591
 msgid "Unknown"
 msgstr ""
 
@@ -4746,7 +4747,7 @@ msgstr ""
 msgid "Update"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2097
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2137
 msgid "Update %s subscriptions"
 msgstr ""
 
@@ -4773,8 +4774,8 @@ msgstr ""
 msgid "Update interval of rule set."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1818
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2097
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1856
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2137
 msgid "Update nodes from subscriptions"
 msgstr ""
 
@@ -4782,11 +4783,11 @@ msgstr ""
 msgid "Update progress"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1676
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1714
 msgid "Update resources and subscriptions via proxy."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1675
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1713
 msgid "Update via proxy"
 msgstr ""
 
@@ -4876,7 +4877,7 @@ msgstr ""
 msgid "User"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1706
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1744
 msgid "User-Agent"
 msgstr ""
 
@@ -4989,7 +4990,7 @@ msgstr ""
 msgid "When the selected node is unavailable"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1697
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1735
 msgid "Whitelist mode"
 msgstr ""
 
@@ -5020,7 +5021,7 @@ msgid "WireGuard requires base64-encoded private keys."
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1111
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1721
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1759
 msgid "XUDP (Xray-core)"
 msgstr ""
 
@@ -5073,7 +5074,7 @@ msgstr ""
 msgid "dnsmasq forwarding configuration"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1748
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1786
 msgid "exit code %d"
 msgstr ""
 
@@ -5114,7 +5115,7 @@ msgid "offline or unavailable"
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1110
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1720
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1758
 msgid "packet addr (v2ray-core v5+)"
 msgstr ""
 
@@ -5160,9 +5161,9 @@ msgid ""
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy.js:352
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2186
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2419
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2426
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2247
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2482
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2489
 msgid "unique UCI identifier"
 msgstr ""
 
@@ -5200,8 +5201,8 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:865
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1811
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/client.js:1814
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1685
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1687
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1723
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1725
 msgid "valid URL"
 msgstr ""
 
@@ -5354,8 +5355,8 @@ msgstr ""
 msgid "TUN and IPv6"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2364
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2421
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2427
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2484
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:218
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:219
 msgid "UCI identifier"
@@ -5395,8 +5396,8 @@ msgstr ""
 msgid "Current version unknown"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2376
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2510
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2439
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2573
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:279
 #: luci-app-sbproxy/htdocs/luci-static/resources/sbproxy/settings.js:290
 msgid "Delete"
@@ -5539,110 +5540,110 @@ msgstr ""
 msgid "Edit server"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1975
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2013
 #, javascript-format
 msgid "%d matching nodes"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1984
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2022
 #, javascript-format
 msgid "%d–%d of %d"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2054
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2092
 #, javascript-format
 msgid "%s: %d of %d tests returned a delay."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2055
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2093
 #, javascript-format
 msgid "%s: %d tests completed."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1747
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1785
 msgid "A subscription update is already running."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1896
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1934
 msgid "Active node unavailable"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1644
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1648
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2127
 msgid "Add the pending list entry with + or clear the input before saving."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2120
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2172
 msgid "Advanced settings"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2092
 msgid "Apply pending SBProxy changes before updating subscriptions."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1895
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1933
 msgid "Automatic selection is saved."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1896
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1934
 msgid "Automatically selected node"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2105
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2145
 msgid "Back to nodes"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2174
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2465
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2235
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2528
 msgid "Changes saved. Apply them to take effect."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2097
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2136
 msgid "Check subscription update"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2072
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2110
 msgid "Configuration operation in progress"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1900
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1938
 msgid "Configured main node"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1901
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1939
 msgid "Configured node is unavailable"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1790
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1828
 msgid "Configured order"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2297
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2360
 msgid "Could not reload the node list. Reload the page to continue."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2091
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2130
 msgid "Could not verify pending changes. Reload before updating subscriptions."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2371
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2434
 msgid "Edit"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2405
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2468
 #, javascript-format
 msgid "Edit node: %s"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2483
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2546
 #, javascript-format
 msgid "Enter a position from 1 to %d."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1918
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1956
 msgid "Locate node"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1896
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1934
 msgid "Looking up the active node…"
 msgstr ""
 
@@ -5650,135 +5651,134 @@ msgstr ""
 msgid "Manual nodes"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1791
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1829
 msgid "Name (ascending)"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1792
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1830
 msgid "Name (descending)"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1985
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2023
 msgid "Next page"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1901
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1939
 msgid "No main node selected"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1974
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2012
 msgid "No matching nodes"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1974
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2012
 msgid "No nodes in this source"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2072
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2110
 msgid "No nodes to test"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2506
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2569
 msgid "Node groups and routing rules that use these nodes may be affected. Changes take effect when applied."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2188
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2398
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2488
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2249
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2461
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2551
 msgid "Node no longer exists"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1777
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2360
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1815
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2423
 msgid "Node source"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2440
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2503
 msgid "Paste one share link per line."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2477
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2540
 #, javascript-format
 msgid "Position in this source (1–%d)"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2057
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2095
 #, javascript-format
 msgid "Preparing tests for %s…"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1983
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2021
 msgid "Previous page"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2503
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2566
 #, javascript-format
 msgid "Remove %d nodes from all subscriptions?"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2503
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2566
 #, javascript-format
 msgid "Remove %s?"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2379
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2508
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2442
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2571
 msgid "Remove node"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1826
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2508
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1864
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2571
 msgid "Remove subscription nodes"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1827
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1865
 msgid "Removes nodes from all subscriptions. Subscription URLs and manual nodes are kept."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2373
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2479
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2436
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2542
 msgid "Reorder node"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1891
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1929
 msgid "Routing rules choose the outbound node."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2406
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2480
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2469
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2543
 msgid "Save"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1819
 msgid "Save & Apply"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2086
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2123
 msgid "Save or reset subscription settings before switching nodes."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1780
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1818
 msgid "Search node names"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2022
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2060
 msgid "Select"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2030
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2068
 msgid "Selected"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2023
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2061
 #, javascript-format
 msgid "Set %s as main node"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2438
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2501
 msgid "Share links"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1789
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1827
 msgid "Sort nodes"
 msgstr ""
 
@@ -5786,71 +5786,86 @@ msgstr ""
 msgid "Subscription"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2504
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2567
 msgid "Subscription URLs and manual nodes are kept."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1774
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2104
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2105
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1812
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2144
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2145
 msgid "Subscription settings"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1742
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:1780
 msgid "Subscription update status timed out. The job may still be running."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2282
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2345
 msgid "Subscriptions updated."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2022
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2060
 msgid "Switch node"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2070
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2108
 #, javascript-format
 msgid "Test %d matches"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2020
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2058
 #, javascript-format
 msgid "Test %s"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2003
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2041
 msgid "Test failed"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2056
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2094
 #, javascript-format
 msgid "Testing %s: %d of %d completed, up to %d per batch."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2505
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2568
 msgid "The configured main node will change to an available node or be cleared."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2090
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2129
 msgid "The subscription update is still being tracked. Check its status before starting another."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2505
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2568
 msgid "This clears the configured main node."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2089
 msgid "Unsaved changes. Save and apply settings before updating subscriptions."
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2275
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2338
 msgid "Updating subscriptions…"
 msgstr ""
 
-#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2093
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2132
 msgid "Wait for node testing to finish before updating subscriptions."
 msgstr ""
 
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:561
 msgid "Waiting to test"
+msgstr ""
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2167
+msgid "Add subscription URL"
+msgstr ""
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2131
+msgid "SBProxy changes are saved. Use “Save & Apply” below before updating."
+msgstr ""
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2126
+msgid "Subscription settings are read-only."
+msgstr ""
+
+#: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/node.js:2128
+msgid "Subscription settings have changed. Use “Save & Apply” below before updating."
 msgstr ""
