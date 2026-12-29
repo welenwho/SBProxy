@@ -37,7 +37,21 @@ const CBIGenValue = form.Value.extend({
 	}
 });
 
-function arrangeServer(root, open) {
+function serverName(label) {
+	if (Array.from(label).length <= 20)
+		return E('span', {}, [label]);
+
+	return E('details', { class: 'sbp-server-name' }, [
+		E('summary', {}, [label])
+	]);
+}
+
+function arrangeServer(root, open, showName) {
+	if (showName) {
+		const label = root.querySelector('[data-name="label"] input').value;
+		root.prepend(E('div', { class: 'sbp-server-modal-name' }, [serverName(label)]));
+	}
+
 	const pane = root.querySelector('[data-tab-title][data-tab="tls"]');
 	settings.groupFields(pane, 'tls', _('Advanced TLS settings'), [
 		'tls_alpn', 'tls_min_version', 'tls_max_version', 'tls_cipher_suites',
@@ -122,7 +136,7 @@ return view.extend({
 		s.rowcolors = true;
 		s.sortable = true;
 		s.nodescriptions = true;
-		s.modaltitle = L.bind(sb.loadModalTitle, this, _('Server'), _('Add a server'), data[0]);
+		s.modaltitle = id => m.addedSection === id ? _('Add a server') : _('Edit server');
 		s.sectiontitle = L.bind(sb.loadDefaultLabel, this, data[0]);
 		s.renderSectionAdd = L.bind(sb.renderSectionAdd, this, s);
 		s.tab('general', _('General Settings'));
@@ -921,7 +935,17 @@ return view.extend({
 		o.modalonly = true;
 		/* Extra settings end */
 
-		settings.grid(s, 'server', _('Add a server'), arrangeServer);
+		settings.grid(s, 'server', _('Add a server'), (root, open) => arrangeServer(root, open, !m.addedSection));
+
+		const renderContents = s.renderContents;
+		s.renderContents = function(...args) {
+			const section = renderContents.apply(this, args);
+			for (const cell of section.querySelectorAll('tr[data-sid] > .cbi-section-table-titles')) {
+				const id = cell.parentElement.dataset.sid;
+				cell.replaceChildren(serverName(uci.get(data[0], id, 'label') || id));
+			}
+			return section;
+		};
 		return settings.render(m, 'server');
 	}
 });

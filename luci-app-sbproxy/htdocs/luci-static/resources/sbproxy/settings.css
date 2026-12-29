@@ -80,6 +80,35 @@
 	min-inline-size: min(100%, calc(100vw - 3rem));
 }
 
+.sbp-page--client #sbp-routing-mode-help > [data-name] {
+	display: inline;
+}
+
+.sbp-page--client #sbp-routing-mode-help > .hidden {
+	display: none;
+}
+
+.sbp-page--server .sbp-server-name {
+	max-inline-size: min(100%, 22rem);
+}
+
+.sbp-page--server .sbp-server-name > summary {
+	cursor: pointer;
+	list-style-position: inside;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sbp-page--server .sbp-server-name[open] > summary {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.sbp-page--server .sbp-server-modal-name {
+	margin-block: .15rem .5rem;
+}
+
 @media (max-width: 600px), (pointer: coarse) {
 	:is(.sbp-page--client, .sbp-page--server) .cbi-tabmenu li {
 		height: auto;
@@ -101,8 +130,33 @@
 		flex: 0 1 23%;
 	}
 
+	.sbp-page--client [data-tab-title][data-tab="dns_rule"] .tr[data-sid] > .td[data-name="action"] {
+		flex-basis: 28%;
+	}
+
+	.sbp-page--client .td[data-name="_network_protocol"]:has(.sbp-dns-rule-match:empty),
+	.sbp-page--client .td[data-name="server"]:has(.sbp-dns-rule-no-target),
+	.sbp-page--server .cbi-section-table-row[data-title]::before {
+		display: none;
+	}
+
+	.sbp-page--server .sbp-settings-grid .tr[data-sid] > .cbi-section-table-titles {
+		display: block;
+		flex: 0 1 100%;
+		min-inline-size: 0;
+	}
+
+	.sbp-page--server .sbp-server-name > summary {
+		min-block-size: 44px;
+		align-content: center;
+	}
+
+	.sbp-page--server .sbp-settings-grid .tr[data-sid] > .td[data-name="enabled"] {
+		flex-basis: 19%;
+	}
+
 	.sbp-page--server .sbp-settings-grid .tr[data-sid] > .td[data-name="type"] {
-		flex: 0 1 23%;
+		flex: 0 1 28%;
 	}
 
 	.sbp-page--server .sbp-settings-grid .tr[data-sid] > .td[data-name="_listen_endpoint"] {

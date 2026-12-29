@@ -27,9 +27,9 @@ const oldFormat = String.prototype.format;
 String.prototype.format = function(...args) { let i = 0; return this.replace(/%[sh]/g, () => String(args[i++])); };
 try {
   Function('s', 'form', 'sb', '_', 'features', 'proxy_nodes', 'subscription_sources', 'common_routing_ports',
-    'settings', 'uci', 'data', helper + '\nlet o, ss, so;\n' + client.slice(start, end) + client.slice(dashboardStart, dashboardEnd))(
+    'settings', 'uci', 'data', 'E', helper + '\nlet o, ss, so;\n' + client.slice(start, end) + client.slice(dashboardStart, dashboardEnd))(
     s, {}, { dns_strategy: {} }, s => s, { with_gvisor: true }, { node1: 'Test node' }, [], '80,443',
-    { keepChoice() {} }, { get() {} }, ['sbproxy']
+    { keepChoice() {} }, { get() {} }, ['sbproxy'], (_tag, _attributes, contents) => contents.join('')
   );
 } finally {
   if (oldFormat) String.prototype.format = oldFormat;
@@ -41,6 +41,7 @@ assert.equal(String(fields[0].label), 'Proxy mode');
 assert.deepEqual(fields[0].values.map(v => v[0]), ['disabled', 'bypass_mainland_china', 'custom', 'global']);
 assert.equal(fields[0].default, 'disabled');
 assert.equal(fields[0].dependencies.length, 0);
+const helpFields = fields.splice(1, 4);
 assert.deepEqual(fields.slice(0, 2).map(f => f.name), ['routing_mode', 'main_node']);
 assert(fields.findIndex(f => f.name === 'routing_port') > fields.findIndex(f => f.name === 'main_node'));
 assert.equal(String(fields.find(f => f.name === 'routing_port').label), 'Proxy ports');
@@ -51,6 +52,9 @@ for (const mode of ['disabled', 'bypass_mainland_china', 'custom', 'global']) {
   const state = { routing_mode: mode, main_node: 'urltest', routing_port: 'common', ipv6_support: '1',
     dashboard_enabled: '1', dashboard_ui: 'singbox', dashboard_allow_tailscale: '1', dashboard_tls_tailscale: '1' };
   const shown = fields.filter(f => visible(f, state));
+  const help = helpFields.filter(f => visible(f, state));
+  assert.deepEqual(help.map(f => f.name), ['_routing_mode_help_' + mode]);
+  assert.ok(help[0].renderWidget().length > 0);
   assert.equal(shown[0].name, 'routing_mode');
   if (mode === 'disabled') {
     assert.deepEqual(shown.map(f => f.name), ['routing_mode']);
@@ -76,6 +80,7 @@ for (const mode of ['disabled', 'bypass_mainland_china', 'custom', 'global']) {
   assert.equal(visible(proxyIpv4, state), mode === 'bypass_mainland_china' || mode === 'global');
   assert.equal(visible(proxyIpv4, { ...state, ipv6_support: '0' }), false);
 }
+assert.equal(new Set(helpFields.map(f => f.renderWidget())).size, 4);
 const portHelpers = client.slice(client.indexOf('function normalizeExtraPorts('), client.indexOf('const callIngressStatus'));
 const extraWrites = [];
 const checkExtra = Function('stubValidator', '_', 'uci', portHelpers + `

@@ -5502,3 +5502,21 @@ msgstr ""
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:552
 msgid "Updates are available on another release channel."
 msgstr ""
+
+msgid "Turns off client proxying. Enabled Tailscale and server services remain enabled."
+msgstr ""
+
+msgid "By default, mainland China traffic goes direct and other traffic uses the proxy. Diversion rules can override this."
+msgstr ""
+
+msgid "Routes traffic using your rules and sends unmatched traffic to the default outbound."
+msgstr ""
+
+msgid "Uses the main node or URLTest for traffic handled by the proxy, with direct-routing exceptions."
+msgstr ""
+
+msgid "Network and protocol"
+msgstr ""
+
+msgid "Edit server"
+msgstr ""

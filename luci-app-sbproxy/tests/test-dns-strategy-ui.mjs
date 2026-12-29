@@ -22,6 +22,9 @@ const dnsRuleBlock = client.slice(dnsRuleStart, dnsRuleEnd);
 const fields = [];
 const ss = {
 	tab() {},
+	option(type, name, label, descr) {
+		return this.taboption(null, type, name, label, descr);
+	},
 	taboption(tab, type, name, label, descr) {
 		const o = {
 			tab,
@@ -67,7 +70,7 @@ String.prototype.format = function (...args) {
 };
 try {
 	Function(
-		'dnsSettings', 'form', 'sb', '_', 'L', 'uci', 'data',
+		'dnsSettings', 'form', 'sb', '_', 'L', 'uci', 'data', 'E', 'settings',
 		'let o, ss, so;\n' + dnsRuleBlock
 	)(
 		s,
@@ -77,9 +80,11 @@ try {
 		},
 		sb,
 		(text) => text,
-		{ bind: () => noop },
+		{ bind: () => noop, toArray: value => value ? [].concat(value) : [] },
 		{ sections: noop },
-		['sbproxy']
+		['sbproxy'],
+		(_tag, _attributes, contents) => contents.join(''),
+		{ choiceLabel: (option, id) => option.vallist[option.keylist.indexOf(option.cfgvalue(id))] }
 	);
 } finally {
 	if (oldFormat) String.prototype.format = oldFormat;
@@ -106,6 +111,29 @@ for (const action of ['route', 'evaluate', 'route-options'])
 	assert.equal(visible(strategy, { action }), true, `domain_strategy must be visible for ${action}`);
 for (const action of ['respond', 'reject', 'predefined'])
 	assert.equal(visible(strategy, { action }), false, `domain_strategy must be hidden for ${action}`);
+
+const network = fields.find(f => f.name === 'network');
+const protocol = fields.find(f => f.name === 'protocol');
+const summary = fields.find(f => f.name === '_network_protocol');
+assert.equal(network.modalonly, true);
+assert.equal(protocol.modalonly, true);
+assert.equal(summary.modalonly, false);
+assert.equal(fields.find(f => f.name === 'server').label, 'DNS server');
+const preview = (transport, sniffed) => summary.textvalue.call({
+	section: {
+		getOption(name) {
+			const option = name === 'network' ? network : protocol;
+			return {
+				cfgvalue: () => name === 'network' ? transport : sniffed,
+				keylist: option.values.map(v => v[0]),
+				vallist: option.values.map(v => v[1])
+			};
+		}
+	}
+}, 'test_rule');
+assert.equal(preview('', []), '');
+assert.equal(preview('', ['tls']), 'TLS');
+assert.equal(preview('tcp', ['http', 'tls']), 'TCP · HTTP, TLS');
 
 for (const msgid of [
 	'Domain strategy',

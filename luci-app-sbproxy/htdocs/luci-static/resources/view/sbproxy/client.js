@@ -160,6 +160,16 @@ function firewallHostHints(hosts) {
 
 function arrangeRouting(root, open) {
 	const pane = root.querySelector('[data-tab-title][data-tab="routing"]');
+	const mode = pane.querySelector('[data-name="routing_mode"] .cbi-value-field');
+	const help = E('div', {
+		id: 'sbp-routing-mode-help',
+		class: 'cbi-value-description',
+		'aria-live': 'polite'
+	});
+	help.append(...pane.querySelectorAll(':scope > [data-name^="_routing_mode_help_"]'));
+	mode.append(help);
+	mode.querySelector('select').setAttribute('aria-describedby', help.id);
+
 	settings.groupFields(pane, 'urltest', _('URLTest settings'), [
 		'main_urltest_smart', 'main_urltest_smart_bandwidth', 'main_urltest_interval',
 		'main_urltest_tolerance', 'main_urltest_interrupt_exist_connections'
@@ -280,14 +290,24 @@ return view.extend({
 		s.tab('diversion', _('Rule Diversion'));
 
 		// Always first; never depend on the selected node or proxy mode.
-		o = s.taboption('routing', form.ListValue, 'routing_mode', _('Proxy mode'),
-			_('Disable proxy traffic handling without stopping enabled Tailscale or server services. Saved nodes and routing rules are retained.'));
+		o = s.taboption('routing', form.ListValue, 'routing_mode', _('Proxy mode'));
 		o.value('disabled', _('Off'));
 		o.value('bypass_mainland_china', _('Bypass mainland China'));
 		o.value('custom', _('Custom routing'));
 		o.value('global', _('Global'));
 		o.default = 'disabled';
 		o.rmempty = false;
+
+		for (const [mode, description] of [
+			['disabled', _('Turns off client proxying. Enabled Tailscale and server services remain enabled.')],
+			['bypass_mainland_china', _('By default, mainland China traffic goes direct and other traffic uses the proxy. Diversion rules can override this.')],
+			['custom', _('Routes traffic using your rules and sends unmatched traffic to the default outbound.')],
+			['global', _('Uses the main node or URLTest for traffic handled by the proxy, with direct-routing exceptions.')]
+		]) {
+			o = s.taboption('routing', form.DummyValue, '_routing_mode_help_' + mode);
+			o.depends('routing_mode', mode);
+			o.renderWidget = () => E('span', {}, [description]);
+		}
 
 		o = s.taboption('routing', form.RichListValue, 'main_node', _('Main node'));
 		o.value('nil', _('No node selected'));
@@ -1456,6 +1476,7 @@ return view.extend({
 		so.value('tcp', _('TCP'));
 		so.value('udp', _('UDP'));
 		so.value('', _('Both'));
+		so.modalonly = true;
 
 		so = ss.taboption('field_other', form.MultiValue, 'protocol', _('Protocol'),
 			_('Sniffed protocol, see <a target="_blank" href="https://sing-box.sagernet.org/configuration/route/sniff/">Sniff</a> for details.'));
@@ -1467,6 +1488,7 @@ return view.extend({
 		so.value('ssh', _('SSH'));
 		so.value('stun', _('STUN'));
 		so.value('tls', _('TLS'));
+		so.modalonly = true;
 
 		so = ss.taboption('field_other', form.DynamicList, 'user', _('User'),
 			_('Match user name.'));
@@ -1512,7 +1534,7 @@ return view.extend({
 			return E('span', {}, [settings.choiceLabel(this, id)]);
 		};
 
-		so = ss.taboption('field_other', form.RichListValue, 'server', _('Server'),
+		so = ss.taboption('field_other', form.RichListValue, 'server', _('DNS server'),
 			_('Tag of the target dns server.'));
 		so.load = function(section_id) {
 			delete this.keylist;
@@ -1537,10 +1559,24 @@ return view.extend({
 			const action = uci.get(data[0], id, 'action') || 'route';
 			const target = this.cfgvalue(id);
 			if (!['route', 'evaluate'].includes(action))
-				return '—';
+				return E('span', { class: 'sbp-dns-rule-no-target' }, ['—']);
 			return E('span', {}, [(target && uci.get(data[0], target, 'label')) || settings.choiceLabel(this, id)]);
 		};
 
+		so = ss.option(form.DummyValue, '_network_protocol', _('Network and protocol'));
+		so.modalonly = false;
+		so.textvalue = function(id) {
+			const network = this.section.getOption('network');
+			const protocol = this.section.getOption('protocol');
+			const protocols = L.toArray(protocol.cfgvalue(id)).filter(Boolean).map(value => {
+				const index = protocol.keylist.indexOf(value);
+				return index >= 0 ? protocol.vallist[index] : value;
+			});
+			const parts = network.cfgvalue(id) ? [settings.choiceLabel(network, id)] : [];
+			if (protocols.length)
+				parts.push(protocols.join(', '));
+			return E('span', { class: 'sbp-dns-rule-match' }, parts.length ? [parts.join(' · ')] : []);
+		};
 
 		so = ss.taboption('field_other', form.ListValue, 'evaluate_server', _('Evaluation server'),
 			_('DNS server used to obtain the response before response matching.'));

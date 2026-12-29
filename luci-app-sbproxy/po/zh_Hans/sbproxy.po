@@ -5915,3 +5915,21 @@ msgstr "可更新至 %s"
 #: luci-app-sbproxy/htdocs/luci-static/resources/view/sbproxy/core.js:552
 msgid "Updates are available on another release channel."
 msgstr "其他发布通道有可用更新。"
+
+msgid "Turns off client proxying. Enabled Tailscale and server services remain enabled."
+msgstr "关闭客户端代理接管，已启用的 Tailscale 和服务端仍保持启用。"
+
+msgid "By default, mainland China traffic goes direct and other traffic uses the proxy. Diversion rules can override this."
+msgstr "默认直连中国大陆流量，其余流量走代理。分流规则可覆盖此行为。"
+
+msgid "Routes traffic using your rules and sends unmatched traffic to the default outbound."
+msgstr "按自定义规则路由，未匹配的流量走默认出站。"
+
+msgid "Uses the main node or URLTest for traffic handled by the proxy, with direct-routing exceptions."
+msgstr "由主节点或 URLTest 处理代理接管的流量，直连例外仍有效。"
+
+msgid "Network and protocol"
+msgstr "网络与协议"
+
+msgid "Edit server"
+msgstr "编辑服务器"
