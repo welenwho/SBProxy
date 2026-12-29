@@ -36,6 +36,8 @@ jobs:
           node luci-app-sbproxy/tests/test-core-operation-ui.mjs
           node luci-app-sbproxy/tests/test-version-management-ui.mjs
           node luci-app-sbproxy/tests/test-status-log-ui.mjs
+          node luci-app-sbproxy/tests/test-network-probes-ui.mjs
+          node luci-app-sbproxy/tests/test-subscription-warning-ui.mjs
       - name: Core health, rollback, ingress and resource transaction tests
         run: |
           set -e

@@ -8,7 +8,7 @@ PACKAGE_ROOT="$REPO_ROOT/luci-app-sbproxy"
 MAKEFILE="$PACKAGE_ROOT/Makefile"
 MENU="$PACKAGE_ROOT/root/usr/share/luci/menu.d/luci-app-sbproxy.json"
 VIEW_DIR="$PACKAGE_ROOT/htdocs/luci-static/resources/view/sbproxy"
-VIEWS=(client tailscale core status)
+VIEWS=(client tailscale core status node)
 
 make_value() {
 	sed -n "s/^$1:=//p" "$MAKEFILE" | head -n1
@@ -66,8 +66,12 @@ patch)
 	new_version="$(printf '%s\n' "$version" | awk -F. '{ printf "%d.%d.%d\n", $1, $2, $3 + 1 }')"
 	new_release=1
 	;;
+minor)
+	new_version="$(printf '%s\n' "$version" | awk -F. '{ printf "%d.%d.0\n", $1, $2 + 1 }')"
+	new_release=1
+	;;
 *)
-	printf 'Usage: %s [release|patch]\n' "$0" >&2
+	printf 'Usage: %s [release|patch|minor]\n' "$0" >&2
 	exit 1
 	;;
 esac
