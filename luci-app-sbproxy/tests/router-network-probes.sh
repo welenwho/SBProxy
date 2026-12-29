@@ -19,7 +19,7 @@ config sbproxy 'tailscale'
 	option magic_dns '0'
 config sbproxy 'server'
 CONFIG
-for idx in $(seq 1 16); do
+for idx in $(seq 1 17); do
 	printf "config node 'n%s'\n\toption type 'socks'\n\toption address '127.0.0.1'\n\toption port '1080'\n" "$idx" >> /etc/config/sbproxy
 done
 
@@ -73,15 +73,30 @@ count 1 9> "$fixture/count.lock"
 trap 'count -1 9> "$fixture/count.lock"' EXIT
 [ -n "$max_time" ]
 # Slow enough to overlap and to allow the second RPC to arrive first.
-ucode -e 'sleep(250)'
+duration=250
 case "$url" in
-*/probe-0/delay*) exit 28 ;;
+*/delay*) [ ! -f "$fixture/slow-nodes" ] || duration=4900 ;;
+*) [ ! -f "$fixture/slow-sites" ] || duration=4500 ;;
+esac
+elapsed="$(ucode -e 'print(min(int(+ARGV[0] * 1000), int(ARGV[1])))' -- "$max_time" "$duration")"
+ucode -e 'sleep(int(ARGV[0]))' -- "$elapsed"
+if [ "$elapsed" -lt "$duration" ]; then
+	case "$url" in
+	*/delay*) exit 28 ;;
+	*) format="$(printf '%s' "$format" | sed -e 's/%{http_code}/000/' -e 's/%{time_appconnect}/0.000000/' -e 's/%{time_total}/4.000000/' -e 's/%{exitcode}/28/')"
+	   printf '%b' "$format"; exit 28 ;;
+	esac
+fi
+case "$url" in
+*/probe-0/delay*) [ -f "$fixture/fast-first-node" ] || exit 28; printf '{"delay":21}\n' > "$output" ;;
 */delay*) printf '{"delay":21}\n' > "$output" ;;
 *)
 	if [ -f "$fixture/proxy-error" ]; then
 		format="$(printf '%s' "$format" | sed -e 's/%{http_code}/000/' -e 's/%{time_appconnect}/0.000000/' -e 's/%{time_total}/9.000000/' -e 's/%{exitcode}/28/')"
 	else
-		format="$(printf '%s' "$format" | sed -e 's/%{http_code}/503/' -e 's/%{time_appconnect}/0.021000/' -e 's/%{time_total}/0.050000/' -e 's/%{exitcode}/0/')"
+		http_code=503
+		[ ! -f "$fixture/slow-sites" ] || http_code=200
+		format="$(printf '%s' "$format" | sed -e "s/%{http_code}/$http_code/" -e 's/%{time_appconnect}/0.021000/' -e 's/%{time_total}/0.050000/' -e 's/%{exitcode}/0/')"
 	fi
 	printf '%b' "$format"
 	;;
@@ -143,7 +158,7 @@ session_b="$(ubus call session create | value '@.ubus_rpc_session')"
 [ -n "$session_a" ] && [ -n "$session_b" ] && [ "$session_a" != "$session_b" ]
 nodes='{"nodes":["n1","n2","n3","n4","n5","n6","n7","n8","n9","n10","n11","n12","n13","n14","n15","n16"]}'
 peak_reset
-rpc node_latency_test "{\"ubus_rpc_session\":\"$session_a\",${nodes#\{}" > /tmp/probe-fixture/node-result &
+rpc node_latency_test "{\"ubus_rpc_session\":\"$session_a\",\"batched\":true,${nodes#\{}" > /tmp/probe-fixture/node-result &
 running=$!
 for i in $(seq 1 40); do [ -n "$(find /var/run -maxdepth 1 -name 'sbproxy-node-probe.*')" ] && break; ucode -e 'sleep(30)'; done
 # This is a second client of the same rpcd, while the first request is active.
@@ -161,9 +176,9 @@ rpc probe_low_memory_set '{"enabled":"1"}' | value '@.low_memory' | grep -x true
 ! grep -q fixture_pending /etc/config/sbproxy
 uci -q revert sbproxy
 peak_reset
-[ "$(rpc node_latency_test "$nodes" | value '@.error')" = 'batch_too_large' ]
+[ "$(rpc node_latency_test "{\"batched\":true,${nodes#\{}" | value '@.error')" = 'batch_too_large' ]
 peak_is 0
-rpc node_latency_test '{"nodes":["n1","n2","n3","n4"]}' > /tmp/probe-fixture/node-result
+rpc node_latency_test '{"nodes":["n1","n2","n3","n4"],"batched":true}' > /tmp/probe-fixture/node-result
 peak_is 4
 clean_probes
 
@@ -267,3 +282,39 @@ check proxy proxy_timeout
 kill "$core_pid"
 
 echo 'SBProxy RPC concurrency, cleanup, old settings and layered diagnosis passed'
+
+if [ "${SBPROXY_LEGACY_PROBE_FIXTURES:-}" = '1' ]; then
+	rm /tmp/probe-fixture/proxy-error
+	touch /tmp/probe-fixture/fast-first-node
+	legacy_nodes="${nodes%\]\}},\"n17\"]}"
+	fixture_result() {
+		name="$1"; shift
+		# The fixture host feeds these real replies and timings into the old LuCI JS.
+		before="$(cut -d ' ' -f 1 /proc/uptime)"
+		rpc "$@" > /tmp/probe-fixture/legacy-result
+		after="$(cut -d ' ' -f 1 /proc/uptime)"
+		ucode -e 'import { readfile } from "fs";
+			print(sprintf("COMPAT_REPLY %J\n", { name: ARGV[0], ms: int((+ARGV[2] - +ARGV[1]) * 1000),
+				reply: json(readfile("/tmp/probe-fixture/legacy-result")) }));' -- "$name" "$before" "$after"
+	}
+
+	rpc probe_low_memory_set '{"enabled":"0"}' >/dev/null
+	peak_reset
+	fixture_result nodes-normal node_latency_test "$legacy_nodes"
+	peak_is 16
+	clean_probes
+
+	rpc probe_low_memory_set '{"enabled":"1"}' >/dev/null
+	peak_reset
+	touch /tmp/probe-fixture/slow-sites
+	fixture_result websites-low connection_check '{"site":"all"}'
+	peak_is 2
+	[ "$(cat /tmp/probe-fixture/active)" -eq 0 ]
+	rm /tmp/probe-fixture/slow-sites
+
+	peak_reset
+	touch /tmp/probe-fixture/slow-nodes
+	fixture_result nodes-low node_latency_test "$legacy_nodes"
+	peak_is 4
+	clean_probes
+fi

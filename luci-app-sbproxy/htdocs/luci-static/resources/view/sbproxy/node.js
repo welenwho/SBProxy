@@ -18,7 +18,7 @@
 const callNodeLatencyTest = rpc.declare({
 	object: 'luci.sbproxy',
 	method: 'node_latency_test',
-	params: ['nodes'],
+	params: ['nodes', 'batched'],
 	expect: { '': { results: [] } },
 	reject: true
 });
@@ -806,7 +806,7 @@ function renderNodeSettings(section, data, features, main_node, routing_mode, no
 			}
 			const settings = await L.resolveDefault(callProbeSettings(), {});
 			await runNodeLatencyBatches(section_ids, settings?.node_batch_size === 4 ? 4 : 16,
-				callNodeLatencyTest, (sid, result, code) => {
+				(batch) => callNodeLatencyTest(batch, true), (sid, result, code) => {
 					if (result)
 						this.setNodeLatencyRowStateFromProbeResult(sid, result);
 					else

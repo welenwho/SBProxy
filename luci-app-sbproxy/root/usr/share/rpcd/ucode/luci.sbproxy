@@ -519,14 +519,37 @@ function curlTimeMs(value) {
 	return int(parts[0] || '0') * 1000 + int(substr((parts[1] || '') + '000', 0, 3));
 }
 
-function checkConnections(sites, port, parallelism, follow_redirects) {
+// Old website and node callers stop waiting at 10 s and 20 s respectively.
+// Reserve some time for cleanup, encoding and delivery.
+const LEGACY_CONNECTION_BUDGET_CS = 850;
+const LEGACY_NODE_BUDGET_CS = 1700;
+
+// Use uptime so wall-clock changes do not extend a run.
+function probeUptime() {
+	const value = split(split(readfile('/proc/uptime', 32) || '', ' ')[0], '.');
+	return int(value[0]) * 100 + int(value[1]);
+}
+
+function probeTimeout(centiseconds) {
+	return sprintf('%d.%02d', int(centiseconds / 100), centiseconds % 100);
+}
+
+function checkConnections(sites, port, parallelism, follow_redirects, deadline) {
 	const proxy_url = sprintf('http://127.0.0.1:%d', port);
 	const results = [];
 	for (let offset = 0; offset < length(sites); offset += parallelism) {
 		const batch = slice(sites, offset, offset + parallelism);
+		const budget = deadline ? min(900, deadline - probeUptime()) : 900;
+		if (budget < 25) {
+			for (let site in slice(sites, offset))
+				push(results, { site, result: false, latency_ms: 0, timed_out: false, tested: false,
+					error: 'legacy_probe_incomplete' });
+			break;
+		}
 		const commands = map(batch, (site) => sprintf(
-			'/usr/bin/curl --disable %s --silent --output /dev/null --user-agent %s --proxy %s --noproxy %s --connect-timeout 5 --max-time 9 --write-out %s %s',
+			'/usr/bin/curl --disable %s --silent --output /dev/null --user-agent %s --proxy %s --noproxy %s --connect-timeout 5 --max-time %s --write-out %s %s',
 			follow_redirects ? '--location' : '', shellQuote('Mozilla/5.0'), shellQuote(proxy_url), shellQuote(''),
+			probeTimeout(budget),
 			shellQuote(sprintf('%s\\t%%{http_code}\\t%%{time_appconnect}\\t%%{time_total}\\t%%{exitcode}\\n', site)),
 			shellQuote(CONNECTION_SITES[site])
 		));
@@ -554,7 +577,15 @@ function checkConnections(sites, port, parallelism, follow_redirects) {
 	return results;
 }
 
-function probeNodes(requested_nodes) {
+function nodeProbeResult(node, state, latency_ms, error) {
+	return { node, state, latency_ms, measured_at: time(), error };
+}
+
+function untestedNodeResult(node) {
+	return { node, state: 'untested', latency_ms: null, measured_at: null, error: null, tested: false };
+}
+
+function probeNodeBatch(requested_nodes, sbpuci, deadline) {
 	const error_codes = {
 		invalid_node: 'invalid_node',
 		invalid_outbound: 'invalid_outbound',
@@ -566,28 +597,12 @@ function probeNodes(requested_nodes) {
 		delay_failed: 'delay_failed',
 		backend_execution_failed: 'backend_execution_failed'
 	};
-	const sbpuci = cursor();
-	const limit = probeSettings(sbpuci).node_batch_size;
-	if (type(requested_nodes) !== 'array')
-		requested_nodes = requested_nodes ? [requested_nodes] : [];
-	if (length(requested_nodes) > limit)
-		return { error: 'batch_too_large', node_batch_size: limit };
-	if (!length(requested_nodes))
-		return { results: [] };
 	const mode = sbpuci.get('sbproxy', 'config', 'routing_mode') || 'bypass_mainland_china';
 	const wan_dns = connect(null, 1)?.call('network.interface', 'status', { interface: 'wan' })?.['dns-server']?.[0] ||
 		(mode === 'global' ? '9.9.9.9' : '223.5.5.5');
 	let china_dns = sbpuci.get('sbproxy', 'config', 'china_dns_server');
 	if (!china_dns || china_dns === 'wan') china_dns = wan_dns;
 	const reserved_controller_port = int(sbpuci.get('sbproxy', 'infra', 'clash_api_port')) || 0;
-
-	const formatResult = (node, state, latency_ms, err) => ({
-		node,
-		state,
-		latency_ms,
-		measured_at: time(),
-		error: err
-	});
 
 	const buildProbeRuntime = (entries, session_dir) => {
 		const port_output = probeCommand(`/usr/libexec/sbproxy-random-port ${reserved_controller_port}`, 64);
@@ -653,18 +668,12 @@ function probeNodes(requested_nodes) {
 		return controller_port;
 	};
 
-	let slots = [], entries = [], seen = {};
-	for (let index = 0; index < length(requested_nodes); index++) {
-		const value = requested_nodes[index];
-		const node = type(value) === 'string' ? trim(value) : '';
-		if (!node || length(node) > 128 || seen[node])
-			continue;
-		seen[node] = true;
-
+	let slots = [], entries = [];
+	for (let node in requested_nodes) {
 		const section = sbpuci.get_all('sbproxy', node);
 		if (!section || section['.type'] !== 'node') {
 			push(slots, {
-				result: formatResult(node, 'error', null, {
+				result: nodeProbeResult(node, 'error', null, {
 					code: error_codes.invalid_node,
 					message: 'node section does not exist or is not a node section'
 				})
@@ -674,7 +683,7 @@ function probeNodes(requested_nodes) {
 
 		const resolved = resolveNodeDialFields(sbpuci, 'sbproxy', section);
 		if (resolved.conflict) {
-			push(slots, { result: formatResult(node, 'error', null, {
+			push(slots, { result: nodeProbeResult(node, 'error', null, {
 				code: error_codes.invalid_routing_context,
 				message: sprintf('Conflicting legacy %s for node %s; set it on the node or split the node.',
 					resolved.conflict, node)
@@ -685,7 +694,7 @@ function probeNodes(requested_nodes) {
 		if (effective.bind_interface &&
 		    (!match(effective.bind_interface, /^[a-zA-Z0-9_.:-]{1,15}$/) ||
 		     !lstat(`/sys/class/net/${effective.bind_interface}`))) {
-			push(slots, { result: formatResult(node, 'error', null, {
+			push(slots, { result: nodeProbeResult(node, 'error', null, {
 				code: error_codes.invalid_outbound,
 				message: sprintf('Bound interface %s does not exist.', effective.bind_interface)
 			}) });
@@ -696,7 +705,7 @@ function probeNodes(requested_nodes) {
 		const tag = `probe-${length(entries)}`;
 		if (!outbound || type(outbound) !== 'object' || !outbound.type) {
 			push(slots, {
-				result: formatResult(node, 'error', null, {
+				result: nodeProbeResult(node, 'error', null, {
 					code: error_codes.invalid_outbound,
 					message: 'failed to render sing-box outbound for node'
 				})
@@ -713,7 +722,7 @@ function probeNodes(requested_nodes) {
 			if (mode !== 'custom' || dns?.['.type'] !== 'dns_server' || dns.enabled !== '1' ||
 			    dns.outbound && dns.outbound !== 'direct-out' ||
 			    dns.domain_resolver && !(dns.domain_resolver in ['default-dns', 'system-dns'])) {
-				push(slots, { result: formatResult(node, 'error', null, {
+				push(slots, { result: nodeProbeResult(node, 'error', null, {
 					code: error_codes.invalid_outbound,
 					message: 'selected DNS server needs an unavailable proxy or chained resolver in isolated latency test'
 				}) });
@@ -739,7 +748,8 @@ function probeNodes(requested_nodes) {
 		try {
 			const port = buildProbeRuntime(entries, session_dir);
 			if (port) {
-				const probe = probeCommand(`/usr/libexec/sbproxy-node-probe ${shellQuote(session_dir)} ${port} ${length(entries)}`, 16384);
+				const budget = deadline ? ` ${deadline}` : '';
+				const probe = probeCommand(`/usr/libexec/sbproxy-node-probe ${shellQuote(session_dir)} ${port} ${length(entries)}${budget}`, 16384);
 				if (probe.code === 0) {
 					code = error_codes.backend_execution_failed;
 					for (let line in split(probe.output, '\n')) {
@@ -751,19 +761,21 @@ function probeNodes(requested_nodes) {
 							continue;
 						const delay = int(fields[2]);
 						if (fields[1] === '0' && delay > 0)
-							entry.result = formatResult(entry.node, 'success', delay, null);
+							entry.result = nodeProbeResult(entry.node, 'success', delay, null);
 						else if (fields[1] === '28' || fields[3] === 'timeout')
-							entry.result = formatResult(entry.node, 'timeout', null, {
-								code: error_codes.delay_timeout, message: 'sing-box delay request timed out after 5000ms'
+							entry.result = nodeProbeResult(entry.node, 'timeout', null, {
+								code: error_codes.delay_timeout, message: 'sing-box delay request timed out'
 							});
 						else
-							entry.result = formatResult(entry.node, 'error', null, {
+							entry.result = nodeProbeResult(entry.node, 'error', null, {
 								code: error_codes.delay_failed, message: 'sing-box delay request failed'
 							});
 					}
 				} else if (probe.code === 3) {
 					state = 'timeout';
 					code = error_codes.runtime_timeout;
+				} else if (probe.code === 4) {
+					state = 'untested';
 				} else {
 					code = error_codes.runtime_launch_failed;
 				}
@@ -781,9 +793,53 @@ function probeNodes(requested_nodes) {
 		runtime_timeout: 'temporary sing-box runtime did not become ready in time',
 		backend_execution_failed: 'node latency test did not return a result'
 	};
-	return { results: map(slots, (slot) => slot.result || formatResult(slot.node, state, null, {
-		code, message: messages[code]
-	})) };
+	return { results: map(slots, (slot) => slot.result || (state === 'untested' ? untestedNodeResult(slot.node) :
+		nodeProbeResult(slot.node, state, null, { code, message: messages[code] }))) };
+}
+
+function probeNodes(requested_nodes, batched) {
+	const config = cursor();
+	const limit = probeSettings(config).node_batch_size;
+	if (type(requested_nodes) !== 'array')
+		requested_nodes = requested_nodes ? [requested_nodes] : [];
+	if (batched && length(requested_nodes) > limit)
+		return { error: 'batch_too_large', node_batch_size: limit };
+
+	// Bound the legacy reply even when the caller sends an exceptionally large list.
+	const max_legacy_results = 512;
+	const nodes = [], seen = {};
+	let partial = false;
+	for (let value in requested_nodes) {
+		const node = type(value) === 'string' ? trim(value) : '';
+		if (!node || length(node) > 128 || seen[node])
+			continue;
+		if (length(nodes) === max_legacy_results) {
+			partial = true;
+			break;
+		}
+		push(nodes, node);
+		seen[node] = true;
+	}
+	if (batched)
+		return length(nodes) ? probeNodeBatch(nodes, config, null) : { results: [] };
+
+	const deadline = probeUptime() + LEGACY_NODE_BUDGET_CS;
+	const results = [];
+	for (let offset = 0; offset < length(nodes); offset += limit) {
+		if (deadline - probeUptime() < 50) {
+			partial = true;
+			for (let node in slice(nodes, offset))
+				push(results, untestedNodeResult(node));
+			break;
+		}
+		const batch = probeNodeBatch(slice(nodes, offset, offset + limit), config, deadline);
+		for (let result in batch.results) {
+			push(results, result);
+			partial = partial || result.tested === false;
+		}
+	}
+	return { results, ...(partial ? { partial, error: 'legacy_probe_incomplete',
+		message: 'Refresh the page to finish testing the node list.' } : {}) };
 }
 
 const methods = {
@@ -1207,8 +1263,13 @@ const methods = {
 				const offset = req.args?.offset;
 				if (offset != null && (site !== 'all' || offset < 0 || offset >= length(sites)))
 					return { error: 'invalid_offset' };
-				if (offset == null)
-					return { results: checkConnections(sites, port, limit, true) };
+				if (offset == null) {
+					const deadline = site === 'all' && length(sites) > limit ? probeUptime() + LEGACY_CONNECTION_BUDGET_CS : null;
+					const results = checkConnections(sites, port, limit, true, deadline);
+					return { results, ...(length(filter(results, (result) => result.tested === false)) ?
+						{ partial: true, error: 'legacy_probe_incomplete',
+							message: 'Refresh the page to finish testing all websites.' } : {}) };
+				}
 				const end = offset + limit;
 				return { results: checkConnections(slice(sites, offset, end), port, limit, true),
 					next_offset: end < length(sites) ? end : null };
@@ -1310,9 +1371,9 @@ const methods = {
 	},
 
 	node_latency_test: {
-		args: { nodes: [] },
+		args: { nodes: [], batched: false },
 		call: function(req) {
-			return runProbe(req, () => probeNodes(req.args?.nodes));
+			return runProbe(req, () => probeNodes(req.args?.nodes, req.args?.batched === true));
 		}
 	},
 

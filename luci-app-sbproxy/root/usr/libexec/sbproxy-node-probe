@@ -4,11 +4,13 @@
 session_dir="$1"
 port="$2"
 count="$3"
+deadline="${4:-}"
 case "$session_dir" in
 	/var/run/sbproxy-node-probe.??????) [ -d "$session_dir" ] || exit 2 ;;
 	*) exit 2 ;;
 esac
 case "$port:$count" in *[!0-9:]*|:*|*:) exit 2 ;; esac
+case "$deadline" in *[!0-9]*) exit 2 ;; esac
 [ "$port" -gt 0 ] && [ "$port" -le 65535 ] && [ "$count" -gt 0 ] && [ "$count" -le 16 ] || exit 2
 
 core_pid=''
@@ -35,13 +37,29 @@ trap cleanup EXIT
 trap 'exit 2' HUP INT TERM
 trap '' PIPE
 
+# With a legacy request, every batch shares the same uptime deadline.
+set_probe_budget() {
+	budget="$1"
+	if [ -n "$deadline" ]; then
+		read -r uptime _ < /proc/uptime || return 1
+		seconds="${uptime%.*}"
+		fraction="${uptime#*.}"
+		remaining=$((deadline - seconds * 100 - (1$fraction - 100)))
+		[ "$remaining" -ge 25 ] || return 1
+		[ "$remaining" -ge "$budget" ] || budget="$remaining"
+	fi
+	timeout="$(printf '%d.%02d' "$((budget / 100))" "$((budget % 100))")"
+}
+
+set_probe_budget 100 || exit 4
 /usr/bin/sing-box run --config "$session_dir/sing-box.json" >/dev/null 2>&1 &
 core_pid=$!
 controller="http://127.0.0.1:$port"
 attempt=0
 while :; do
 	kill -0 "$core_pid" 2>/dev/null || exit 2
-	if /usr/bin/curl --disable --noproxy '*' -fsS --connect-timeout 1 --max-time 1 \
+	set_probe_budget 100 || exit 4
+	if /usr/bin/curl --disable --noproxy '*' -fsS --connect-timeout 1 --max-time "$timeout" \
 		--max-filesize 4096 -o /dev/null "$controller/version" 2>/dev/null; then
 		break
 	fi
@@ -50,11 +68,12 @@ while :; do
 	/usr/bin/ucode -e 'sleep(200)'
 done
 
+set_probe_budget 500 || exit 4
 idx=0
 while [ "$idx" -lt "$count" ]; do
-	/usr/bin/curl --disable --noproxy '*' -sS --connect-timeout 1 --max-time 5 \
+	/usr/bin/curl --disable --noproxy '*' -sS --connect-timeout 1 --max-time "$timeout" \
 		--max-filesize 4096 -o "$session_dir/$idx.json" \
-		"$controller/proxies/probe-$idx/delay?url=https%3A%2F%2Fcp.cloudflare.com%2Fgenerate_204&timeout=5000" 2>/dev/null &
+		"$controller/proxies/probe-$idx/delay?url=https%3A%2F%2Fcp.cloudflare.com%2Fgenerate_204&timeout=$((budget * 10))" 2>/dev/null &
 	probe_pids="$probe_pids $!"
 	idx=$((idx + 1))
 done
