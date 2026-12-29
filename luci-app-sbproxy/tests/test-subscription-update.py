@@ -106,25 +106,32 @@ import subprocess
 import sys
 
 root = Path(os.environ['TEST_ROOT'])
-status = root / 'subscription-result/status'
+active = root / 'job-command'
 args = sys.argv[3:] if sys.argv[1] == '-t' else sys.argv[1:]
 if args[:3] == ['call', 'service', 'add']:
     command = json.loads(args[3])['instances']['worker']['command']
+    active.write_text(json.dumps(command))
     subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True)
 elif args[:3] == ['call', 'service', 'list']:
-    state = status.read_text().splitlines() if status.exists() else []
-    running = len(state) >= 2 and state[1] == 'pending' and (root / 'job-submitted').exists()
-    print(json.dumps({'sbproxy-subscription-update': {'instances': {'worker': {'running': running}}}}))
-    sys.exit(0)
+    command = json.loads(active.read_text()) if active.is_file() else []
+    status = root / f'subscription-result/ticket.{command[-1]}' if command else None
+    state = status.read_text().splitlines() if status and status.exists() else []
+    running = bool(state and state[0] == 'pending')
+    worker = {'running': running, 'command': command}
+    print(json.dumps({'sbproxy-subscription-update': {'instances': {'worker': worker}}}))
 else:
     sys.exit(1)
-(root / 'job-submitted').touch()
 ''')
         executable(self.bin / 'jsonfilter', '''#!/usr/bin/env python3
 import json
 import sys
-print(str(json.load(sys.stdin)['sbproxy-subscription-update']['instances']['worker']['running']).lower())
+worker = json.load(sys.stdin)['sbproxy-subscription-update']['instances']['worker']
+selector = sys.argv[2]
+if selector.endswith('.running'):
+    print(str(worker['running']).lower())
+elif selector.endswith('.command[1]') and len(worker['command']) > 1:
+    print(worker['command'][1])
 ''')
 
     def update(self, **settings):
@@ -169,6 +176,28 @@ exit "${PARSER_STATUS:-0}"
         self.assertEqual(self.update(PARSER_STATUS='1').returncode, 1)
         self.assert_restart(False)
 
+    def test_result_store_prunes_expired_and_oldest_tickets(self):
+        store = self.root / 'subscription-result'
+        store.mkdir()
+        now = time.time()
+        for i in range(32):
+            ticket = store / f'ticket.{i:012d}'
+            ticket.write_text('0\npartial-mihomo\n')
+            os.utime(ticket, (now - 32 + i, now - 32 + i))
+        expired = store / 'ticket.EXPIRED00001'
+        expired.write_text('0\n\n')
+        os.utime(expired, (now - 1000, now - 1000))
+        (store / 'ticket.PENDING00001').write_text('pending\n\n')
+        self.assertEqual(self.update().returncode, 0)
+        self.assert_restart(False)
+        self.assertEqual(len(list(store.glob('ticket.*'))), 32)
+        self.assertFalse(expired.exists())
+        self.assertFalse((store / 'ticket.PENDING00001').exists())
+        self.assertFalse((store / 'ticket.000000000000').exists())
+        recent = subprocess.run(['sh', self.wrapper, '--status', '000000000031'], env=self.env,
+                                capture_output=True, text=True, timeout=5)
+        self.assertEqual((recent.returncode, recent.stdout), (0, 'partial-mihomo\n'))
+
     def test_lock_covers_application_after_parser_exit(self):
         hold = self.root / 'hold-restart'
         hold.touch()
@@ -201,10 +230,11 @@ echo parse >> "$TEST_ROOT/events"
 exec "$TEST_UCODE" -L "$TEST_ROOT" -L "$TEST_MODULES" "$@"
 ''')
         self.env['TEST_MODULES'] = str(self.modules)
-        (self.root / 'sbproxy.uc').write_text((SCRIPTS / 'sbproxy.uc').read_text()
-                                             .replace('/var/run/sbproxy', str(self.run_dir))
-                                             .replace('/usr/bin/curl', str(self.bin / 'curl'))
-                                             .replace('/sbin/validate_data', str(self.bin / 'validate_data')))
+        common = (SCRIPTS / 'sbproxy.uc').read_text().replace('/var/run/sbproxy', str(self.run_dir))
+        common = common.replace('/usr/bin/curl', str(self.bin / 'curl'))
+        if not os.access('/sbin/validate_data', os.X_OK):
+            common = common.replace('/sbin/validate_data', str(self.bin / 'validate_data'))
+        (self.root / 'sbproxy.uc').write_text(common)
         (self.root / 'update_subscriptions.uc').write_text((SCRIPTS / 'update_subscriptions.uc').read_text())
         executable(self.bin / 'curl', '''#!/bin/sh
 for url do :; done
@@ -238,7 +268,7 @@ case "$url" in
 esac
 ''')
         executable(self.bin / 'validate_data', '''#!/bin/sh
-case "$1:$2" in host:*' '*|host:*/*) exit 1 ;; esac
+case "$1:$2" in host:*' '*|host:*/*|host:*.) exit 1 ;; esac
 test -n "$2"
 ''')
 
@@ -538,6 +568,37 @@ test -n "$2"
         self.assertEqual(complete['config']['main_node'], working)
         self.assertEqual(complete['config']['main_urltest_nodes'], [working])
         self.assertNotIn(keep, complete)
+
+    def test_absolute_dns_address_survives_mihomo_import_and_rendering(self):
+        self.prepare(SOURCE_A)
+        self.response(proxy_list(mihomo('working', 'working.example.'), mihomo('retained')))
+        self.assert_updated()
+        self.assert_restart(True)
+        working, retained = (node_id(SOURCE_A, label) for label in ('working', 'retained'))
+        old = self.state()
+        self.assertEqual(old[working]['address'], 'working.example.')
+        old['config']['main_node'] = working
+        self.config.write_text(json.dumps(old))
+
+        invalid = ['broken.example..', 'broken..example.', '.', '-broken.example.',
+                   '192.0.2.1.', '2001:db8::1.', 'broken example.', 'broken.example/.']
+        self.response(proxy_list(mihomo('working', 'updated.example.'),
+                                 mihomo('retained', invalid[0]),
+                                 *(mihomo(f'invalid-{i}', address) for i, address in enumerate(invalid))))
+        self.assert_updated(stdout='partial-mihomo\n')
+        self.assert_restart(True)
+        state = self.state()
+        self.assertEqual(state[working]['address'], 'updated.example.')
+        self.assertEqual(state[retained], old[retained])
+        self.assertEqual(state['config']['main_node'], working)
+        self.assertEqual(state.keys(), old.keys())
+
+        node_json = json.dumps({**state[working], '.name': working})
+        rendered = subprocess.run([UCODE, '-L', str(self.root), '-e',
+                                   "import { renderOutbound } from 'sbproxy';"
+                                   "print(renderOutbound(json(ARGV[0])).server);", '--', node_json],
+                                  check=True, capture_output=True, text=True)
+        self.assertEqual(rendered.stdout, 'updated.example.')
 
     def test_mihomo_root_indentation_and_same_level_sequence(self):
         self.prepare(SOURCE_A)

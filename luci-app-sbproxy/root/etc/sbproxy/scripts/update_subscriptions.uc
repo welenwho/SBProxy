@@ -278,6 +278,20 @@ function has_required_hysteria_bandwidth(config) {
 	return false;
 }
 
+function validate_mihomo_host(address) {
+	const bracketed = match(address, /^\[(.+)\]$/);
+	if (bracketed)
+		return validation('host', bracketed[1]);
+	if (substr(address, -1) !== '.')
+		return validation('host', address);
+
+	// OpenWrt's host validator expects the DNS name without its terminating root dot.
+	const name = substr(address, 0, length(address) - 1);
+	return length(name) <= 253 && match(name, /[A-Za-z]/) &&
+		match(address, /^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+$/) &&
+		validation('host', name);
+}
+
 function parse_mihomo_proxy(proxy) {
 	if (type(proxy) !== 'object')
 		return null;
@@ -550,8 +564,7 @@ function parse_mihomo_proxy(proxy) {
 	if (type(config.address) !== 'string' || !trim(config.address) ||
 	    !match(config.port || '', /^[0-9]+$/) || port < 1 || port > 65535)
 		return null;
-	const bracketed_address = match(config.address, /^\[(.+)\]$/);
-	if (!validation('host', bracketed_address ? bracketed_address[1] : config.address))
+	if (!validate_mihomo_host(config.address))
 		return null;
 	return has_required_hysteria_bandwidth(config) ? config : null;
 }

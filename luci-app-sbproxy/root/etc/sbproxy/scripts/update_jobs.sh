@@ -11,16 +11,20 @@ LOG_PATH="$RUN_DIR/sbproxy.log"
 SUBSCRIPTION_JOB_DIR="/var/run/sbproxy-subscription-update"
 SUBSCRIPTION_JOB_SERVICE="sbproxy-subscription-update"
 
-subscription_job_running() {
-	local service="$SUBSCRIPTION_JOB_SERVICE" services
-	services="$(ubus -t 1 call service list "$(printf '{"name":"%s"}' "$service")" 2>/dev/null)" || return 2
-	[ "$(printf '%s\n' "$services" | jsonfilter -e "@[\"$service\"].instances.worker.running")" = true ]
+valid_subscription_ticket() {
+	case "$1" in
+	*[!A-Za-z0-9]*) return 1 ;;
+	????????????) return 0 ;;
+	*) return 1 ;;
+	esac
 }
 
-write_subscription_job() {
-	local job="$1" status="$2" marker="$3"
-	printf '%s\n%s\n%s\n' "$job" "$status" "$marker" > "$SUBSCRIPTION_JOB_DIR/status.new" &&
-		mv -f "$SUBSCRIPTION_JOB_DIR/status.new" "$SUBSCRIPTION_JOB_DIR/status"
+subscription_job_running() {
+	local ticket="${1:-}" service="$SUBSCRIPTION_JOB_SERVICE" services
+	services="$(ubus -t 1 call service list "$(printf '{"name":"%s"}' "$service")" 2>/dev/null)" || return 2
+	[ "$(printf '%s\n' "$services" | jsonfilter -e "@[\"$service\"].instances.worker.running")" = true ] || return 1
+	[ -z "$ticket" ] ||
+		[ "$(printf '%s\n' "$services" | jsonfilter -e "@[\"$service\"].instances.worker.command[1]")" = "$ticket" ]
 }
 
 update_log() {

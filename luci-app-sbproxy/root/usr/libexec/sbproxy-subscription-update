@@ -3,7 +3,11 @@
 
 . /etc/sbproxy/scripts/update_jobs.sh || exit 1
 job="$1"
-[ "$(sed -n '1p' "$SUBSCRIPTION_JOB_DIR/status")" = "$job" ] || exit 1
+valid_subscription_ticket "$job" || exit 1
+ticket="$SUBSCRIPTION_JOB_DIR/ticket.$job"
+read -r state 2>/dev/null < "$ticket" && [ "$state" = pending ] || exit 1
+umask 077
+trap 'rm -f "$ticket.new"' EXIT
 status=0
 marker=""
 if lock_update_job; then
@@ -12,4 +16,4 @@ else
 	status="$?"
 fi
 [ "$marker" = partial-mihomo ] || marker=""
-write_subscription_job "$job" "$status" "$marker"
+printf '%s\n%s\n' "$status" "$marker" > "$ticket.new" && mv -f "$ticket.new" "$ticket"
